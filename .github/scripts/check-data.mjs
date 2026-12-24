@@ -49,7 +49,7 @@ if (midSentence.length) fail('infobox label residue in d: ' + midSentence.map((n
 // catch a well-formed wrong number, so hand-verified records are pinned here.
 //
 // `a` is the year of first appearance. `null` means unknown, which the viewer
-// places at the dataset median -- deliberately preferred over a wrong year.
+// places on a separate "No year" ring -- deliberately preferred over a wrong year.
 const EXPECTED = [
   // Regression pins: these carried a stable-release year.
   ['JADE (programming language)', { a: null }],

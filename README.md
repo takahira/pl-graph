@@ -3,7 +3,7 @@
 An interactive 3D visualization of how programming languages influenced one another,
 built from Wikipedia's *influenced / influenced by* data. Languages spiral up a **time helix**
 (height = year of appearance), colored by paradigm and sized by number of connections.
-Click a language to trace its lineage (influencers in amber, descendants in cyan). Left idle,
+Click a language to see its direct influences (influenced by in amber, influenced in cyan). Left idle,
 the view slowly drifts down the timeline and loops. Selections are shareable — picking a
 language puts a `#lang=` link in the URL bar.
 
@@ -25,7 +25,7 @@ language puts a `#lang=` link in the URL bar.
 - Drag / one finger — rotate & tilt
 - Two-finger scroll — pan
 - Mouse wheel / pinch — zoom
-- Click a node — select, trace lineage, open detail card (Esc or click empty space to
+- Click a node — select, show direct influences, open detail card (Esc or click empty space to
   deselect and restore the previous view)
 - Dock (above the legend) — flip time axis · auto-rotate · time drift · center-on-click · help (?)
 - Search (top right) — jump to a language (arrow keys + Enter work too)
@@ -39,8 +39,8 @@ language puts a `#lang=` link in the URL bar.
 - Languages whose Wikipedia article has no language infobox (e.g. Bash) are not included.
 - Influence edges are Wikipedia's self-reported data, rendered as-is (a few edges point
   backwards in time).
-- Paradigm classification is a keyword heuristic; languages with an unknown year are placed
-  at the dataset's median year.
+- Paradigm classification is a keyword heuristic; languages with an unknown year sit
+  on a separate "No year" ring past the newest one.
 
 ## Credits
 
@@ -50,7 +50,9 @@ language puts a `#lang=` link in the URL bar.
   This project is an **independent, clean-room implementation**: a different spatial form
   (a time helix computed at load), with its own projection, rendering, hit-testing, and
   interaction code. Marble's data is **not** used.
-- Language data derived from **Wikipedia** (CC BY-SA 4.0).
+- Language data (`data.js`) adapted from the **English Wikipedia** and licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT — see
+  [LICENSE-DATA.md](LICENSE-DATA.md).
 - Fonts **Orbitron** and **Space Grotesk** (SIL Open Font License — full license texts in
   [fonts/](fonts/)), bundled as woff2.
 - Code licensed under the **MIT License** (see [LICENSE](LICENSE)).

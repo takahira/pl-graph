@@ -12,7 +12,7 @@
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Programming Language Influence Graph">
-<meta property="og:description" content="350 languages spiral up a rotating time helix — click any language to trace its lineage. Built from Wikipedia's influenced / influenced-by data.">
+<meta property="og:description" content="350 languages spiral up a rotating time helix — click any language to see what shaped it and what it shaped. Built from Wikipedia's influenced / influenced-by data.">
 <meta property="og:url" content="https://taka-hira.dev/pl-graph/">
 <meta property="og:image" content="https://taka-hira.dev/pl-graph/assets/screenshot.png">
 <meta property="og:image:width" content="1200">
@@ -226,6 +226,7 @@
     margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--panel-border);
     font-size: 0.74rem; color: var(--text-dim); line-height: 1.6;
   }
+  #help-foot a { color: var(--accent-down); }
   #help-close {
     position: absolute; top: 12px; right: 12px;
     width: 28px; height: 28px; border-radius: 50%;
@@ -290,10 +291,12 @@
 </style>
 </head>
 <body>
+<main>
 <canvas id="cv" tabindex="0" role="application"
         aria-label="Time helix of programming-language influence. Focus this canvas and use the arrow keys to rotate and tilt, Shift with the arrow keys to pan, plus and minus to zoom, Home to reset. The full list of languages is below the graph."
         aria-describedby="cv-help">Your browser does not support the canvas element. Every language in this
   graph is also listed as a button under &ldquo;All languages&rdquo; below.</canvas>
+</main>
 <p id="cv-help" class="sr-only">The graph is decorative for assistive technology; the same data is available as a list of language buttons under &ldquo;All languages&rdquo;, each opening its year, paradigm, designer and influence relationships.</p>
 
 <header>
@@ -338,7 +341,7 @@
       <li><span class="k">Drag / one finger</span><span class="d">Rotate (horizontal) &amp; tilt (vertical)</span></li>
       <li><span class="k">Two-finger scroll</span><span class="d">Pan (up/down, left/right)</span></li>
       <li><span class="k">Mouse wheel / pinch</span><span class="d">Zoom</span></li>
-      <li><span class="k">Click a node</span><span class="d">Select &amp; trace lineage (parents = amber, children = cyan)</span></li>
+      <li><span class="k">Click a node</span><span class="d">Select &amp; show direct influences (influenced by = amber, influenced = cyan)</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
       <li><span class="k">Legend chips (bottom)</span><span class="d">Filter by paradigm (⌘/Shift to toggle individually)</span></li>
       <li><span class="k">Controls (above legend)</span><span class="d">Flip time axis · auto-rotate · time drift · center-on-click</span></li>
@@ -347,7 +350,7 @@
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
     </ul>
-    <p id="help-foot">Height = year · color = paradigm · lines = influence. When left idle, the view slowly drifts down the timeline and loops back to the start.<br>Data: Wikipedia (CC BY-SA 4.0)</p>
+    <p id="help-foot">Height = year · color = paradigm · lines = influence. When left idle, the view slowly drifts down the timeline and loops back to the start.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
   </div>
 </div>
 
@@ -420,17 +423,24 @@
   const HH = 1250, RAD = 300, TURNS = 5;
   let dirY = 1;   // 1 = oldest on top, -1 = newest on top
   const yrsSorted = G.nodes.map((n) => n.a).filter((v) => v != null).sort((a, b) => a - b);
-  const yMin = yrsSorted[0], yMax = yrsSorted[yrsSorted.length - 1], yMed = yrsSorted[yrsSorted.length >> 1];
-  const yearOf = (n) => (n.a == null ? yMed : n.a);
+  const yMin = yrsSorted[0], yMax = yrsSorted[yrsSorted.length - 1];
+  // Languages without a year sit on a ring of their own past the newest one. Any
+  // position on the helix would read as a date the data does not have.
+  const UNDATED_T = 1.09;
+  const undatedCount = N - yrsSorted.length;
+  let undatedSeen = 0;
   const hash = (i, s) => { const v = Math.sin((i + 1) * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
   const M = new Float32Array(N * 3);      // model-space coordinates
-  const tOf = new Float32Array(N);        // 0..1 (oldest..newest), drives the appear animation
+  const hOf = new Float32Array(N);        // height along the time axis: 0..1 (oldest..newest), or UNDATED_T
+  const tOf = new Float32Array(N);        // the same clamped to 1, drives the appear animation
   for (let i = 0; i < N; i++) {
     const n = G.nodes[i];
-    const t = (yearOf(n) - yMin) / ((yMax - yMin) || 1);
-    tOf[i] = t;
+    const undated = n.a == null;
+    const t = undated ? UNDATED_T : (n.a - yMin) / ((yMax - yMin) || 1);
+    hOf[i] = t;
+    tOf[i] = Math.min(1, t);
     const jitter = (n.g >= 0 ? (n.g / 7 - 0.5) : (hash(i, 3) - 0.5)) * 0.55 + (hash(i, 4) - 0.5) * 0.35;
-    const ang = t * TURNS * TAU + jitter;
+    const ang = undated ? (undatedSeen++ / undatedCount) * TAU : t * TURNS * TAU + jitter;
     const rad = RAD * (0.9 + 0.14 * hash(i, 1)) + Math.sqrt(n.c || 1) * 2.4;
     M[i * 3] = Math.cos(ang) * rad;
     M[i * 3 + 1] = dirY * (t - 0.5) * HH;
@@ -444,6 +454,7 @@
   var camReady = false;   // see resize(): set once the camera state exists
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
+    const widthChanged = W !== innerWidth;
     W = innerWidth; Ht = innerHeight;
     cv.width = W * dpr; cv.height = Ht * dpr;
     cv.style.width = W + 'px'; cv.style.height = Ht + 'px';
@@ -464,12 +475,15 @@
       clampPan();
       panX = Math.max(-m, Math.min(m, panX));
       panY = Math.max(-m, Math.min(m, panY));
+      // Width only: mobile browsers fire height-only resizes as the URL bar collapses
+      if (widthChanged && sel !== -1 && focusOn) focusNode(sel);
     }
   }
   addEventListener('resize', resize); resize();
 
   // ---- Camera state ----
   const FOV = 1650;
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 3.5;
   let yaw = 0.6, pitch = 0.2, zoom = 1.25, panX = 0, panY = 0;   // start slightly zoomed in
   let tYaw = yaw, tPitch = pitch, tZoom = zoom, tPanX = 0, tPanY = 0;
   let driftY = 0;   // idle vertical drift along the time axis (one-way descent, loops at the end)
@@ -530,15 +544,16 @@
     ctx.font = '700 13px Orbitron, ui-monospace, "SF Mono", monospace';
     ctx.letterSpacing = '2px';
     ctx.textAlign = 'left';
-    for (let yr = Math.ceil(yMin / 10) * 10; yr <= yMax; yr += 10) {
-      const t = (yr - yMin) / ((yMax - yMin) || 1);
+    const gridLine = (t, label, lineX) => {
       const [sy] = projY(dirY * (t - 0.5) * HH);
-      if (sy < 88 || sy > Ht - 20) continue;
+      if (sy < 88 || sy > Ht - 20) return;
       ctx.fillStyle = 'rgba(205, 216, 235, 0.8)';
-      ctx.fillText(yr, 12, sy + 4);
+      ctx.fillText(label, 12, sy + 4);
       ctx.strokeStyle = 'rgba(200, 212, 235, 0.10)';
-      ctx.beginPath(); ctx.moveTo(54, sy); ctx.lineTo(W - 12, sy); ctx.stroke();
-    }
+      ctx.beginPath(); ctx.moveTo(lineX, sy); ctx.lineTo(W - 12, sy); ctx.stroke();
+    };
+    for (let yr = Math.ceil(yMin / 10) * 10; yr <= yMax; yr += 10) gridLine((yr - yMin) / ((yMax - yMin) || 1), yr, 54);
+    if (undatedCount) gridLine(UNDATED_T, 'No year', 96);
     ctx.letterSpacing = '0px';
 
     const selActive = sel !== -1;
@@ -657,10 +672,22 @@
   }
 
   // ---- Main loop ----
-  let last = performance.now();
+  // Runs only while something moves. Everything that can change the picture starts
+  // from an event, so waking on events (captured, before their handlers) is enough.
+  let raf = 0, last = 0;   // last = 0: first frame after a pause, no elapsed time to account for
+  function wake() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+  for (const type of ['pointermove', 'pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'wheel',
+    'keydown', 'click', 'input', 'resize', 'hashchange']) addEventListener(type, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', wake);
+
+  const FRAME_MS = 1000 / 60;
+  // `rate` is the share of the remaining distance covered per 60 Hz frame, whatever the real refresh rate
+  const ease = (cur, target, rate, dt, eps) =>
+    (Math.abs(target - cur) < eps ? target : cur + (target - cur) * (1 - Math.pow(1 - rate, dt / FRAME_MS)));
   function frame(t) {
+    raf = 0;
     now = t;
-    const dt = Math.min(t - last, 64); last = t;
+    const dt = last ? Math.min(t - last, 64) : FRAME_MS; last = t;
     if (spinOn && sel === -1 && hover === -1) tYaw += dt * 0.000238;
     // while idle, slowly descend the timeline one way (loop back to the oldest at the end)
     if (driftOn && sel === -1 && hover === -1 && !dragging) {
@@ -668,17 +695,19 @@
       driftY -= dt * 0.021;
       if (driftY < -bound) driftY += 2 * bound;
     }
-    yaw += (tYaw - yaw) * 0.11;
-    pitch += (tPitch - pitch) * 0.11;
-    zoom += (tZoom - zoom) * 0.18;
-    panX += (tPanX - panX) * 0.12;
-    panY += (tPanY - panY) * 0.12;
+    yaw = ease(yaw, tYaw, 0.11, dt, 1e-4);
+    pitch = ease(pitch, tPitch, 0.11, dt, 1e-4);
+    zoom = ease(zoom, tZoom, 0.18, dt, 1e-4);
+    panX = ease(panX, tPanX, 0.12, dt, 0.05);
+    panY = ease(panY, tPanY, 0.12, dt, 0.05);
     project();
     draw();
-    requestAnimationFrame(frame);
+    const idleMotion = (spinOn || driftOn) && sel === -1 && hover === -1;
+    const settled = yaw === tYaw && pitch === tPitch && zoom === tZoom && panX === tPanX && panY === tPanY;
+    if (idleMotion || !settled || now - t0 < APPEAR_MS) raf = requestAnimationFrame(frame);
   }
-  if (document.fonts && document.fonts.load) document.fonts.load('700 15px Orbitron');
-  requestAnimationFrame(frame);
+  if (document.fonts && document.fonts.load) document.fonts.load('700 15px Orbitron').then(wake, wake);
+  wake();
 
   // ---- Hit testing ----
   const HIT_PAD = 8, MIN_HIT = 12;   // extra pick margin and minimum touch-target radius (px)
@@ -744,9 +773,10 @@
   }
 
   function select(i) {
-    if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY };
+    if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY, driftY };
     if (!activeBuckets.has(G.nodes[i].g)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
     sel = i;
+    wake();
     ancSet = new Set(inc[i]); descSet = new Set(out[i]); dirSet = new Set([...inc[i], ...out[i]]);
     fillCard(i);
     card.classList.add('open');
@@ -755,6 +785,7 @@
   }
   function deselect() {
     sel = -1; ancSet = descSet = dirSet = null;
+    wake();
     card.classList.remove('open');
     if (savedCam) {   // restore the pre-selection view (yaw via the nearest equivalent angle)
       let ry = savedCam.yaw;
@@ -762,6 +793,7 @@
       while (ry - yaw < -Math.PI) ry += TAU;
       tYaw = ry; tPitch = savedCam.pitch; tZoom = savedCam.zoom;
       tPanX = savedCam.panX; tPanY = savedCam.panY;
+      panY += driftY - savedCam.driftY; driftY = savedCam.driftY;   // hand the drift back without a visible jump
       savedCam = null;
     }
     try { history.replaceState(null, '', location.pathname + location.search); } catch {}
@@ -775,18 +807,28 @@
     tYaw = target;
     tZoom = Math.max(tZoom, 1.4);
     const goalY = matchMedia('(max-width: 640px)').matches ? Ht * 0.3 : Ht * 0.5;
-    const [sy] = projY(M[i * 3 + 1]);
     tPanX = 0;
-    // `projY` measures against the CURRENT panY, so the correction it yields is
-    // relative to where the camera is now -- adding it to the pending `tPanY`
-    // double-counts a move still in flight. Clicking a second node before the
-    // first settled therefore landed it off-centre, and the error accumulated
-    // over rapid navigation. Derive the target from current state instead.
-    tPanY = panY + (goalY - sy);
+    // Fold the idle drift into the pan: it is frozen while a node is selected, and
+    // as a separate offset it would push the pan past its limit.
+    panY += driftY; driftY = 0;
+    // Solve for the pan with the camera the view will SETTLE on (target yaw, pitch
+    // and zoom). Measuring with the current camera, or on the helix axis instead of
+    // at the node, lands off-centre: the zoom scales the offset, and turning the
+    // node to the near side moves it vertically whenever the view is tilted.
+    tPanY = goalY - settledY(mx, M[i * 3 + 1], mz);
     clampPan();
   }
+  // Screen y of a model point once the camera reaches its targets, before any pan
+  function settledY(X, Y, Z) {
+    const cp = Math.cos(tPitch), sp = Math.sin(tPitch), b = fitScale() * tZoom;
+    const rz = X * Math.sin(tYaw) + Z * Math.cos(tYaw);
+    const ry = Y * cp - rz * sp, rz2 = Y * sp + rz * cp;
+    return Ht / 2 + ry * b * FOV / Math.max(FOV * 0.1, FOV + rz2 * b);
+  }
   function panLimit() {
-    return 0.5 * HH * fitScale() * tZoom + 0.25 * Math.max(W, Ht);
+    // Perspective magnifies the near side, so its ends reach further than the axis does
+    const b = fitScale() * tZoom, near = FOV / Math.max(FOV * 0.1, FOV - 0.5 * HH * b * Math.abs(Math.sin(tPitch)) - RAD * 1.2 * b);
+    return 0.5 * HH * b * near + 0.25 * Math.max(W, Ht);
   }
   camReady = true;
   function clampPan() {
@@ -811,8 +853,8 @@
       case 'ArrowRight': e.shiftKey ? (tPanX -= KEY_PAN) : (tYaw += KEY_ROT); break;
       case 'ArrowUp':    e.shiftKey ? (tPanY += KEY_PAN) : (tPitch = Math.max(-1.2, tPitch - KEY_ROT)); break;
       case 'ArrowDown':  e.shiftKey ? (tPanY -= KEY_PAN) : (tPitch = Math.min(1.2, tPitch + KEY_ROT)); break;
-      case '+': case '=': tZoom = Math.min(3.5, tZoom * KEY_ZOOM); break;
-      case '-': case '_': tZoom = Math.max(0.5, tZoom / KEY_ZOOM); break;
+      case '+': case '=': tZoom = Math.min(ZOOM_MAX, tZoom * KEY_ZOOM); break;
+      case '-': case '_': tZoom = Math.max(ZOOM_MIN, tZoom / KEY_ZOOM); break;
       case 'Home': tYaw = 0.6; tPitch = 0.2; tZoom = 1.25; tPanX = 0; tPanY = 0; break;
       default: handled = false;
     }
@@ -907,7 +949,7 @@
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       if (pinchDist > 0) {
-        const z = Math.max(0.6, Math.min(3.5, tZoom * (d / pinchDist)));
+        const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, tZoom * (d / pinchDist)));
         const k = z / tZoom;
         tPanX += (mx - W / 2 - tPanX) * (1 - k) + (mx - pinchX);
         tPanY += (my - Ht / 2 - tPanY) * (1 - k) + (my - pinchY);
@@ -971,7 +1013,7 @@
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Ht : 1;
     if (e.ctrlKey || isMouseWheel(e)) {
       const dy = Math.max(-320, Math.min(320, e.deltaY * unit));
-      const z = Math.max(0.6, Math.min(3.5, tZoom * Math.exp(-dy * 0.004)));
+      const z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, tZoom * Math.exp(-dy * 0.004)));
       const k = z / tZoom;
       tPanX += (e.clientX - W / 2 - tPanX) * (1 - k);
       tPanY += (e.clientY - Ht / 2 - tPanY) * (1 - k);
@@ -999,6 +1041,7 @@
         activeBuckets.clear();
         if (soloed) for (const b of allBuckets) activeBuckets.add(b); else activeBuckets.add(g);
       }
+      if (sel !== -1 && !activeBuckets.has(G.nodes[sel].g)) deselect();   // no card for a node that is no longer drawn
       syncChips();
     });
     chips.set(g, chip); legend.appendChild(chip);
@@ -1063,7 +1106,13 @@
   btnHelp.addEventListener('click', openHelp);
   helpClose.addEventListener('click', closeHelp);
   helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) closeHelp(); });
-  helpOverlay.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); helpClose.focus(); } });   // single focusable control — keep focus inside the dialog
+  helpOverlay.addEventListener('keydown', (e) => {   // keep focus inside the dialog
+    if (e.key !== 'Tab') return;
+    const stops = [...helpOverlay.querySelectorAll('button, a[href]')];
+    const at = stops.indexOf(document.activeElement);
+    e.preventDefault();
+    stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+  });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !helpOverlay.hidden) { e.stopImmediatePropagation(); closeHelp(); } }, true);
   let helpSeen = false; try { helpSeen = localStorage.getItem(HELP_KEY) === '1'; } catch {}
   // #lang= share links land straight on the shared node; help stays reachable via the "?" button
@@ -1073,7 +1122,7 @@
   const btnFlip = document.getElementById('btn-flip');
   btnFlip.addEventListener('click', () => {
     dirY = -dirY;
-    for (let i = 0; i < N; i++) M[i * 3 + 1] = dirY * (tOf[i] - 0.5) * HH;
+    for (let i = 0; i < N; i++) M[i * 3 + 1] = dirY * (hOf[i] - 0.5) * HH;
     btnFlip.classList.toggle('flipped', dirY < 0);
     btnFlip.setAttribute('aria-pressed', String(dirY < 0));
     if (focusOn && sel !== -1) focusNode(sel);
