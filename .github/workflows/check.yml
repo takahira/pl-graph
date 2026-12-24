@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: Engine syntax check
+      - name: Page assets and engine syntax check
         run: node .github/scripts/check-syntax.mjs
       - name: Data sanity check
         run: node .github/scripts/check-data.mjs

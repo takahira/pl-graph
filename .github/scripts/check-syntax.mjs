@@ -1,4 +1,5 @@
-// Compile every inline classic script in index.html the way a browser does.
+// Check index.html's local asset references, then compile every inline classic script the
+// way a browser does.
 // `node --check` is not equivalent -- it parses a .js file inside the CommonJS wrapper
 // (top-level `return` passes) and, when that fails, retries it as an ES module (top-level
 // `await`, `import` and `export` pass), so it accepts three things the browser rejects.
@@ -7,7 +8,7 @@
 // get this wrong in ways that hide real syntax errors or invent fake ones: a comment stripper
 // also eats `"<!--"` written inside a script, `<script>` inside <textarea> is text and not
 // code, and `[^>]*` ends an opening tag at a `>` that sits inside a quoted attribute value.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 
 // Elements whose content is not markup: script/style are raw text, textarea/title are RCDATA.
@@ -83,6 +84,15 @@ function scanScripts(html) {
 }
 
 const html = readFileSync('index.html', 'utf8');
+const missingAssets = [...html.matchAll(/\b(?:href|src)="([^"]+)"/g)]
+  .map((m) => m[1])
+  .filter((ref) => !/^(?:[a-z]+:|#|\/)/i.test(ref))
+  .map((ref) => decodeURIComponent(ref.split(/[?#]/)[0]))
+  .filter((ref) => !existsSync(ref));
+if (missingAssets.length) {
+  console.error('FAIL: missing local asset: ' + [...new Set(missingAssets)].join(', '));
+  process.exit(1);
+}
 
 let checked = 0;
 let failed = 0;
