@@ -1,0 +1,45 @@
+name: Slack on failure
+
+# Notify #github-ci only when `check` fails. The official Slack app cannot filter out
+# successes, so this runs on workflow_run and filters on the conclusion.
+on:
+  workflow_run:
+    workflows: ["check"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          REPO: ${{ github.repository }}
+          WF: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_NO: ${{ github.event.workflow_run.run_number }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL not set; notification cannot be delivered"; exit 1
+          fi
+          # branch/title/actor are attacker-controlled on a fork PR: escape
+          # Slack's control characters so a crafted branch name can't inject
+          # <!channel> mentions or disguised <url|label> links.
+          payload=$(jq -n \
+            --arg repo "$REPO" --arg wf "$WF" --arg branch "$BRANCH" \
+            --arg title "$TITLE" --arg actor "$ACTOR" --arg url "$RUN_URL" --arg no "$RUN_NO" \
+            'def esc: gsub("&";"&amp;") | gsub("<";"&lt;") | gsub(">";"&gt;");
+             {text: ":red_circle: *CI failed* — `\($repo)` (\($branch|esc)) / \($wf) #\($no)\n\($title|esc)\n<\($url)|View run> · @\($actor|esc)"}')
+          # -f so a non-2xx Slack response (revoked/invalid webhook, archived
+          # channel, 429) makes curl exit non-zero and fails this step. Without
+          # it curl exits 0 on any HTTP status, so a delivery failure leaves the
+          # notification workflow green while nothing was delivered -- the
+          # alerting is broken and looks healthy.
+          curl -sSf --retry 3 --retry-delay 2 --retry-all-errors -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"

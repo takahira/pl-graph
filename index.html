@@ -850,7 +850,7 @@
       para.append(dot, g >= 0 ? G.buckets[g] : 'Unknown paradigm');
       return para;
     });
-    const yr = document.createElement('span'); yr.textContent = n.a !== null ? `${n.a}` : 'Year unknown';
+    const yr = document.createElement('span'); yr.textContent = n.a != null ? `${n.a}` : 'Year unknown';
     parts.push(yr, ...paras);
     if (n.d) {
       const names = n.d.split(', ');
@@ -1053,9 +1053,9 @@
     // A null year means "unknown"; those go last rather than pretending to a date.
     const order = G.nodes.map((n, i) => i).sort((a, b) => {
       const ya = G.nodes[a].a, yb = G.nodes[b].a;
-      if (ya === null && yb === null) return G.nodes[a].t.localeCompare(G.nodes[b].t);
-      if (ya === null) return 1;
-      if (yb === null) return -1;
+      if (ya == null && yb == null) return G.nodes[a].t.localeCompare(G.nodes[b].t);
+      if (ya == null) return 1;
+      if (yb == null) return -1;
       return ya - yb || G.nodes[a].t.localeCompare(G.nodes[b].t);
     });
     for (const i of order) {
@@ -1064,8 +1064,8 @@
       item.setAttribute('role', 'listitem');
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = n.t + (n.a === null ? '' : ' \u00b7 ' + n.a);
-      b.setAttribute('aria-label', n.t + (n.a === null ? ', year unknown' : ', ' + n.a));
+      b.textContent = n.t + (n.a == null ? '' : ' \u00b7 ' + n.a);
+      b.setAttribute('aria-label', n.t + (n.a == null ? ', year unknown' : ', ' + n.a));
       b.addEventListener('click', () => select(i));
       item.appendChild(b);
       frag.appendChild(item);

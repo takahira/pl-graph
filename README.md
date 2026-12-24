@@ -37,7 +37,7 @@ language puts a `#lang=` link in the URL bar.
 ## Data notes
 
 - Built from the *influenced / influenced by* fields of language infoboxes on English
-  Wikipedia (snapshot fetched 2026-07-16).
+  Wikipedia (snapshot fetched 2026-09-18).
 - `data.js` is a prebuilt artifact — the extraction pipeline is not included in this repository.
 - Languages whose Wikipedia article has no language infobox (e.g. Bash) are not included.
 - Influence edges are Wikipedia's self-reported data, rendered as-is (a few edges point
