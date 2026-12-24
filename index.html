@@ -326,7 +326,7 @@
   <h1>Programming Language Influence Graph</h1>
   <p id="intro" hidden>
     <button id="intro-spot" type="button"></button>
-    <span id="intro-hint">Click any sphere to open its lineage. Drag to turn.</span>
+    <span id="intro-hint">Click any sphere to see what shaped it. Drag to turn.</span>
   </p>
 </header>
 
@@ -352,7 +352,6 @@
     <div id="lineage-meta"></div>
     <div id="lineage-tools">
       <div id="lineage-depth" role="group" aria-label="Generations to show"><span>Generations</span></div>
-      <button id="lineage-locate" type="button">Show in helix</button>
       <button id="lineage-close" type="button">Close</button>
     </div>
   </div>
@@ -382,11 +381,11 @@
       <li><span class="k">Drag / one finger</span><span class="d">Rotate (horizontal) &amp; tilt (vertical)</span></li>
       <li><span class="k">Two-finger scroll</span><span class="d">Pan (up/down, left/right)</span></li>
       <li><span class="k">Mouse wheel / pinch</span><span class="d">Zoom</span></li>
-      <li><span class="k">Click a node</span><span class="d">Open its lineage: what influenced it on the left, what it influenced on the right, up to 3 generations</span></li>
+      <li><span class="k">Click a node</span><span class="d">Show its details on the right: what influenced it and what it influenced. <em>Show lineage</em> there opens up to 3 generations</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
       <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
       <li><span class="k">Controls (above legend)</span><span class="d">Flip time axis · auto-rotate · time drift · center-on-click</span></li>
-      <li><span class="k">Esc</span><span class="d">Close selection &amp; restore the previous view</span></li>
+      <li><span class="k">Esc</span><span class="d">Close the lineage, then the selection (the previous view comes back)</span></li>
       <li><span class="k">Tab to the graph, then ← → ↑ ↓</span><span class="d">Rotate &amp; tilt without a mouse (Shift + arrows to pan)</span></li>
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
@@ -881,13 +880,13 @@
     cardBody.scrollTop = 0;
   }
 
-  // ---- Lineage view (lineage.js): opens on selection, the helix stays one click away ----
+  // ---- Lineage view (lineage.js): opened from the card only; a selection by itself stays in the helix ----
   const DEPTHS = [1, 2, 3];
   const lineageEl = document.getElementById('lineage');
   const lineageTitle = document.getElementById('lineage-title');
   const lineageMeta = document.getElementById('lineage-meta');
   const behindLineage = document.querySelectorAll('main, header, #dock, #all-langs');
-  let inHelix = false;   // true: the selection is shown in the helix, with the card beside it
+  let lineageOpen = false;   // false: the selection is shown in the helix, with the card beside it
   const dotOf = (i) => {
     const colors = bucketsOf(i).map(colorOf), step = 100 / colors.length;
     return `conic-gradient(${colors.map((c, k) => `${c} ${k * step}% ${(k + 1) * step}%`).join(', ')})`;
@@ -911,11 +910,12 @@
   setDepth(matchMedia('(max-width: 640px)').matches ? 1 : 2);
 
   function showSelection() {
-    const flat = sel !== -1 && !inHelix, wasFlat = !lineageEl.hidden;
+    const flat = sel !== -1 && lineageOpen, wasFlat = !lineageEl.hidden;
     lineageEl.hidden = !flat;
     document.body.classList.toggle('lineage-open', flat);
     for (const node of behindLineage) node.inert = flat;
-    card.classList.toggle('open', sel !== -1 && inHelix);
+    card.classList.toggle('open', sel !== -1 && !flat);
+    if (sel !== -1 && document.activeElement === spotButton) cv.focus({ preventScroll: true });   // its line is about to hide
     intro.hidden = sel !== -1 || spot === -1;
     if (sel !== -1) dismissHint();
     if (flat) {
@@ -928,7 +928,7 @@
       lineageTitle.focus({ preventScroll: true });
     } else if (wasFlat) {
       lineage.hide();
-      cv.focus({ preventScroll: true });
+      (sel !== -1 ? cardLineage : cv).focus({ preventScroll: true });
     }
   }
   // The hint has done its job once a language has been opened
@@ -941,9 +941,10 @@
     try { localStorage.setItem(HINT_KEY, '1'); } catch {}
   }
   spotButton.addEventListener('click', () => { if (spot !== -1) select(spot); });
-  document.getElementById('lineage-close').addEventListener('click', deselect);
-  document.getElementById('lineage-locate').addEventListener('click', () => { inHelix = true; showSelection(); });
-  document.getElementById('card-lineage').addEventListener('click', () => { inHelix = false; showSelection(); });
+  const setLineageOpen = (open) => { lineageOpen = open; showSelection(); };
+  const cardLineage = document.getElementById('card-lineage');
+  document.getElementById('lineage-close').addEventListener('click', () => setLineageOpen(false));
+  cardLineage.addEventListener('click', () => setLineageOpen(true));
 
   function select(i) {
     if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY, driftY };
@@ -959,7 +960,7 @@
   function deselect() {
     sel = -1; ancSet = descSet = dirSet = null;
     wake();
-    inHelix = false;
+    lineageOpen = false;
     showSelection();
     if (savedCam) {   // restore the pre-selection view (yaw via the nearest equivalent angle)
       let ry = savedCam.yaw;
@@ -1012,7 +1013,7 @@
   }
 
   document.getElementById('btn-close').addEventListener('click', deselect);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') deselect(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (lineageOpen) setLineageOpen(false); else deselect(); } });
 
   // ---- Keyboard camera control (WCAG 2.2 SC 2.1.1) --------------------------
   // Every camera motion previously existed ONLY as a pointer or wheel handler,
