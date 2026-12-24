@@ -5,7 +5,7 @@ built from Wikipedia's *influenced / influenced by* data. Languages spiral up a 
 (height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by number of connections.
 Click a language to open its lineage: what influenced it on the left, what it influenced on the
 right, up to three generations each way. Left idle,
-the view slowly drifts down the timeline and loops. Selections are shareable — picking a
+the view slowly drifts down the timeline, lighting up one influential language at a time. Selections are shareable — picking a
 language puts a `#lang=` link in the URL bar.
 
 **Live:** <https://taka-hira.dev/pl-graph/>

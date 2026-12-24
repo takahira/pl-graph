@@ -3,7 +3,8 @@
 //
 // Knows nothing about languages: the host passes adjacency lists and a few accessors.
 //
-//   const view = createLineageView({ root, inc, out, label, year, weight, dot, upLabel, downLabel, onPick });
+//   const view = createLineageView({ root, inc, out, label, year, weight, dot, upLabel, downLabel, onPick, yearText });
+//   (`year` sorts, `yearText` is what a row shows; it defaults to the plain year)
 //   view.show(i); view.hide(); view.setDepth(2);
 (() => {
   'use strict';
@@ -33,7 +34,8 @@
     return levels;
   }
 
-  function createLineageView({ root, inc, out, label, year, weight, dot, upLabel, downLabel, onPick }) {
+  function createLineageView({ root, inc, out, label, year, weight, dot, upLabel, downLabel, onPick,
+    yearText = (i) => year(i) ?? 'No year' }) {
     const board = el('div', 'lineage-board');
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('aria-hidden', 'true');
@@ -70,7 +72,7 @@
       row.type = 'button';
       row.title = label(i);
       const mark = el('i'); mark.style.background = dot(i);
-      row.append(mark, el('span', 'name', label(i)), el('span', 'year', year(i) ?? 'No year'));
+      row.append(mark, el('span', 'name', label(i)), el('span', 'year', yearText(i)));
       row.addEventListener('click', () => onPick(i));
       const id = key(side, gen, i);
       row.addEventListener('pointerenter', () => trace(id));
@@ -113,7 +115,7 @@
       const shownUps = pickShown(ups, out, UP), shownDowns = pickShown(downs, inc, DOWN);
       const middle = el('div', 'lineage-center');
       const mark = el('i'); mark.style.background = dot(center);
-      middle.append(mark, el('strong', '', label(center)), el('span', 'year', year(center) ?? 'No year'));
+      middle.append(mark, el('strong', '', label(center)), el('span', 'year', yearText(center)));
       rows.set(key(0, 0, center), middle);
 
       const left = shownUps.map((s, d) => makeColumn(UP, d + 1, ups[d].length, s)).filter((_, d) => d === 0 || ups[d].length);

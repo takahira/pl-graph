@@ -56,7 +56,7 @@
 .lineage-board path.up.lit { stroke: var(--up-ink); }
 .lineage-board path.down.lit { stroke: var(--down-ink); }
 
-.lineage-column { position: relative; width: clamp(150px, 12.2vw, 176px); }
+.lineage-column { position: relative; width: var(--column, clamp(150px, 12.2vw, 176px)); }
 .lineage-column h3 { padding: 0 8px 8px; font-size: 0.84rem; font-weight: 600; color: var(--ink-dim); }
 .lineage-column.up h3 { color: var(--up-ink); }
 .lineage-column.down h3 { color: var(--down-ink); }
@@ -82,14 +82,13 @@
 .lineage-center .year { font-size: 0.84rem; color: var(--ink-dim); }
 
 /* Search box while the light view is behind it */
-.lineage-open #search { font-family: inherit; letter-spacing: 0; background: var(--paper); color: var(--ink); border-color: #8a97a9; color-scheme: light; }
+.lineage-open #search { background: var(--paper); color: var(--ink); border-color: #8a97a9; color-scheme: light; }
 .lineage-open #search::placeholder { color: var(--ink-dim); }
 .lineage-open #search-results { background: var(--paper); color: var(--ink); border-color: var(--rule); box-shadow: 0 10px 28px rgba(22, 32, 46, 0.16); }
 .lineage-open #search-results span { color: var(--ink-dim); }
 
 /* Detail card beside the helix */
 #card { background: var(--paper); color: var(--ink); border-color: var(--rule); color-scheme: light; }
-#card-title { font-family: inherit; letter-spacing: 0; }
 #card-head, #card-foot { border-color: var(--rule); }
 #card-meta, #card-none, .lang-row span { color: var(--ink-dim); }
 #card-meta i { box-shadow: inset 0 0 0 1px rgba(22, 32, 46, 0.35); }
@@ -104,8 +103,8 @@
   #lineage-head { padding: 14px 14px 10px; }
   #lineage-depth span { display: none; }   /* the group keeps its accessible name */
   #lineage-title { font-size: 1.4rem; padding-right: 160px; min-height: 32px; }
-  .lineage-board { --row: 40px; --gap: 26px; padding: 16px 10px; }
-  .lineage-column { width: 106px; }
+  .lineage-board { --row: 40px; --gap: min(26px, 6vw); padding: 16px 10px; }
+  .lineage-column { width: min(106px, 28vw); }
   .lineage-column h3, .lineage-row, .lineage-more { padding-left: 4px; padding-right: 4px; }
   .lineage-row { display: grid; grid-template-columns: 11px 1fr; column-gap: 6px; row-gap: 0; align-content: center; }
   .lineage-row .year { grid-column: 2; font-size: 0.72rem; line-height: 1.1; }

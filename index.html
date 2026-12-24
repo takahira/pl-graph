@@ -62,9 +62,9 @@
   header {
     position: fixed; top: 0; left: 0; right: 0;
     padding: 18px 22px 30px;
-    background: linear-gradient(to bottom, rgba(7,11,20,0.95) 45%, transparent);
+    background: linear-gradient(to bottom, rgba(7,11,20,0.96) calc(100% - 34px), transparent);
     pointer-events: none; z-index: 5;
-    display: flex; align-items: center; gap: 13px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 8px 13px; flex-wrap: wrap;
   }
   header h1 {
     font-family: 'Orbitron', ui-monospace, "SF Mono", Menlo, monospace;
@@ -76,10 +76,24 @@
     filter: drop-shadow(0 0 14px rgba(84, 216, 255, 0.35));
   }
 
+  #intro {
+    flex-basis: 100%;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font-size: 0.9rem; color: #aab5c8;
+  }
+  #intro[hidden], #intro-hint[hidden] { display: none; }
+  #intro-spot {
+    text-align: left;
+    padding: 2px 0; background: none; border: 0; color: #fff; font-size: 1rem; font-weight: 600;
+    text-decoration: underline; text-decoration-color: rgba(84, 216, 255, 0.7); text-underline-offset: 4px;
+    cursor: pointer; pointer-events: auto;
+  }
+  #intro-spot:hover { text-decoration-color: #fff; }
+  #intro-spot:focus-visible { outline: 2px solid rgba(84, 216, 255, 0.85); outline-offset: 3px; border-radius: 3px; }
+
   #search-wrap { position: fixed; top: 16px; right: 16px; z-index: 8; pointer-events: auto; width: min(240px, 46vw); }
   #search {
-    width: 100%; padding: 7px 12px; font-family: 'Orbitron', ui-monospace, monospace;
-    font-size: 0.78rem; letter-spacing: 0.1em; color: var(--text);
+    width: 100%; padding: 7px 12px;
+    font-size: 0.88rem; color: var(--text);
     background: var(--panel); border: 2px solid rgba(125, 145, 190, 0.45); border-radius: 8px; outline: none;
   }
   #search:focus { border-color: rgba(125, 165, 255, 0.7); }
@@ -116,7 +130,6 @@
   }
   .chip {
     display: inline-flex; align-items: center; gap: 7px;
-    font-family: 'Orbitron', ui-monospace, monospace; letter-spacing: 0.1em;
     padding: 6px 12px; font-size: 0.9rem; font-weight: 600; color: #eef3fb;
     border-radius: 999px;
     background: rgba(13, 19, 33, 0.97); border: 1px solid rgba(150, 170, 215, 0.35);
@@ -136,7 +149,7 @@
   }
   #card.open { display: flex; }
   #card-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--panel-border); }
-  #card-title { font-family: 'Orbitron', ui-monospace, monospace; font-size: 1.22rem; font-weight: 700; letter-spacing: 0.1em; padding-right: 40px; overflow-wrap: anywhere; }
+  #card-title { font-size: 1.22rem; font-weight: 700; padding-right: 40px; overflow-wrap: anywhere; }
   #card-meta { margin-top: 6px; font-size: 0.89rem; color: var(--text-dim); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   #card-meta i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
   #card-meta .designer { flex-basis: 100%; }
@@ -179,7 +192,6 @@
     position: relative; flex: none;
     width: 32px; height: 32px; border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
-    font-family: 'Orbitron', ui-monospace, monospace;
     font-size: 0.9rem; font-weight: 700; cursor: pointer; color: #bfeaff;
     background: radial-gradient(circle at 50% 34%, rgba(84, 216, 255, 0.20), rgba(13, 19, 33, 0.92));
     border: 2px solid rgba(84, 216, 255, 0.55);
@@ -240,13 +252,23 @@
   }
 
   @media (max-width: 640px) {
-    header { padding: 12px 165px 20px 14px; }   /* keep space for the search box on the right */
+    header { padding: 14px 165px 30px 14px; }   /* keep space for the search box on the right */
+    header h1 { font-size: 0.74rem; letter-spacing: 0.05em; line-height: 1.35; }
+    #intro { margin-right: -151px; font-size: 0.82rem; }   /* below the search box, so it can use the full width */
+    #intro-spot { font-size: 0.92rem; }
     #search-wrap { top: 12px; right: 12px; width: 145px; }
     #search { padding: 6px 10px; font-size: 0.8rem; }
     #card { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 46vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     #dock { left: 10px; right: 10px; bottom: calc(var(--dock-bottom, 52px) + 10px + env(safe-area-inset-bottom)); }
-    #legend { gap: 4px; max-width: none; }
-    .chip { padding: 5px 10px; font-size: 0.9rem; }
+    /* One swipeable row: the colour key first, then the toggles; help stays pinned at the right */
+    #dock { flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    #dock::-webkit-scrollbar { display: none; }
+    #controls { display: contents; }
+    #legend { order: -1; flex: none; flex-wrap: nowrap; gap: 6px; max-width: none; }
+    .chip { min-height: 38px; padding: 0 12px; font-size: 0.86rem; white-space: nowrap; }
+    #controls button { width: 38px; height: 38px; }
+    #controls button::after { display: none; }
+    #controls #btn-help { position: sticky; right: 0; background: #0d1321; }
   }
 
   /* Visible only to assistive tech. NOT display:none -- that would hide it from
@@ -302,6 +324,10 @@
 
 <header>
   <h1>Programming Language Influence Graph</h1>
+  <p id="intro" hidden>
+    <button id="intro-spot" type="button"></button>
+    <span id="intro-hint">Click any sphere to open its lineage. Drag to turn.</span>
+  </p>
 </header>
 
 <div id="search-wrap">
@@ -365,7 +391,7 @@
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
     </ul>
-    <p id="help-foot">Height = year · color = paradigm (split when there are several) · lines = influence. When left idle, the view slowly drifts down the timeline and loops back to the start.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+    <p id="help-foot">Height = year · color = paradigm (split when there are several) · lines = influence. When left idle, the view drifts down the timeline and lights up one influential language at a time.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
   </div>
 </div>
 
@@ -521,6 +547,7 @@
 
   const S = new Float32Array(N * 3);      // projected sx, sy, persp
   const order = Array.from({ length: N }, (_, i) => i);
+  const EDGE_FAR = 0.04, EDGE_NEAR = 0.15;   // edge opacity: at the back, and what the front adds
   const EDGE_BUCKETS = Array.from({ length: 6 }, () => []);
 
   function fitScale() { return Math.min(W / (RAD * 2.9), Ht / (HH * 1.05)); }
@@ -551,7 +578,7 @@
   const visible = (i) => bucketsOf(i).some((g) => activeBuckets.has(g));
 
   // ---- Appear animation (oldest nodes light up first) ----
-  let t0 = performance.now();   // let: restarted once when the first-visit help modal closes
+  const t0 = performance.now();
   const APPEAR_MS = REDUCED ? 0 : 3200;
   let now = t0;
   const appearOf = (i) => {
@@ -560,17 +587,62 @@
     return Math.max(0, Math.min(1, p * 10));
   };
 
+  // ---- Spotlight: while nothing is selected, light up one influential language at a time ----
+  const SPOT_MS = 9000, SPOT_POOL = 14, SPOT_MEMORY = 4, SPOT_MARGIN = 90;
+  const spotRank = [...G.nodes.keys()].filter((i) => out[i].length).sort((a, b) => out[b].length - out[a].length);
+  const intro = document.getElementById('intro');
+  const spotButton = document.getElementById('intro-spot');
+  let spot = -1, spotAt = 0, spotSeen = [];
+  // The most influential one inside the middle of the view, so it follows the drift along the timeline
+  function nextSpot() {
+    const inView = (i) => S[i * 3 + 1] > topClear + SPOT_MARGIN && S[i * 3 + 1] < Ht * 0.72;
+    const usable = spotRank.filter(visible).slice(0, SPOT_POOL).filter((i) => i !== spot);
+    const pick = usable.find((i) => inView(i) && !spotSeen.includes(i)) ?? usable.find(inView);
+    if (pick === undefined) {   // nothing better in view: keep the current one, unless a filter has hidden it
+      if (spot !== -1 && !visible(spot)) { spot = -1; intro.hidden = true; }
+      return;
+    }
+    spot = pick;
+    spotSeen = [pick, ...spotSeen].slice(0, SPOT_MEMORY);
+    spotButton.textContent = `${G.nodes[pick].t} influenced ${out[pick].length} languages`;
+    intro.hidden = false;
+  }
+  function updateSpot() {
+    if (sel !== -1 || now - t0 < APPEAR_MS) return;
+    const held = intro.matches(':hover') || intro.contains(document.activeElement);   // do not change it under the pointer
+    const due = (spinOn || driftOn) && !held && now - spotAt > SPOT_MS;
+    if (spot === -1 || !visible(spot) || due) { nextSpot(); spotAt = now; }
+  }
+  function strokeInfluences(i, alpha, width) {
+    ctx.lineWidth = width;
+    for (const [list, rgb] of [[inc[i], '255, 180, 84'], [out[i], '84, 216, 255']]) {
+      ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+      ctx.beginPath();
+      for (const j of list) {
+        if (!visible(j) || appearOf(j) <= 0) continue;
+        ctx.moveTo(S[i * 3], S[i * 3 + 1]); ctx.lineTo(S[j * 3], S[j * 3 + 1]);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Labels start below the header, whose height depends on the intro line and on wrapping
+  const HEADER_FADE = 30;
+  let topClear = 60;
+  new ResizeObserver(([entry]) => { topClear = entry.target.offsetHeight - HEADER_FADE; wake(); }).observe(document.querySelector('header'));
+
   // ---- Rendering ----
+  const LABEL_FONT = '"Space Grotesk", -apple-system, sans-serif';
   function draw() {
     ctx.clearRect(0, 0, W, Ht);
 
     // year grid (horizontal lines + labels on the left)
-    ctx.font = '700 13px Orbitron, ui-monospace, "SF Mono", monospace';
-    ctx.letterSpacing = '2px';
+    ctx.font = `500 13px ${LABEL_FONT}`;
+    ctx.letterSpacing = '0.5px';
     ctx.textAlign = 'left';
     const gridLine = (t, label, lineX) => {
       const [sy] = projY(dirY * (t - 0.5) * HH);
-      if (sy < 88 || sy > Ht - 20) return;
+      if (sy < topClear + 14 || sy > Ht - 20) return;
       ctx.fillStyle = 'rgba(205, 216, 235, 0.8)';
       ctx.fillText(label, 12, sy + 4);
       ctx.strokeStyle = 'rgba(200, 212, 235, 0.10)';
@@ -617,7 +689,7 @@
       for (let b = 0; b < K; b++) {
         const arr = EDGE_BUCKETS[b];
         if (!arr.length) continue;
-        ctx.strokeStyle = `rgba(140, 160, 200, ${(0.02 + 0.1 * ((b + 0.5) / K)).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(140, 160, 200, ${(EDGE_FAR + EDGE_NEAR * ((b + 0.5) / K)).toFixed(3)})`;
         ctx.beginPath();
         for (let j = 0; j < arr.length; j += 2) { ctx.moveTo(S[arr[j] * 3], S[arr[j] * 3 + 1]); ctx.lineTo(S[arr[j + 1] * 3], S[arr[j + 1] * 3 + 1]); }
         ctx.stroke();
@@ -628,13 +700,17 @@
         const ap = Math.min(appearOf(s), appearOf(t));
         if (ap <= 0) continue;
         const depth = Math.max(0, Math.min(1, ((S[s * 3 + 2] + S[t * 3 + 2]) / 2 - 0.72) * 3));
-        ctx.strokeStyle = `rgba(140, 160, 200, ${((0.02 + 0.1 * depth) * ap).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(140, 160, 200, ${((EDGE_FAR + EDGE_NEAR * depth) * ap).toFixed(3)})`;
         ctx.beginPath(); ctx.moveTo(S[s * 3], S[s * 3 + 1]); ctx.lineTo(S[t * 3], S[t * 3 + 1]); ctx.stroke();
       }
     }
 
+    const spotOn = !selActive && introDone && spot !== -1 && visible(spot);
+    if (spotOn) strokeInfluences(spot, 0.6, 1.5);
+
     // nodes (painter's order, back to front)
     order.sort((a, b) => S[a * 3 + 2] - S[b * 3 + 2]);
+    if (spotOn) { order.splice(order.indexOf(spot), 1); order.push(spot); }   // its lines must not end behind a neighbour
     for (const i of order) {
       const inL = selActive && (i === sel || ancSet.has(i) || descSet.has(i));
       const persp = S[i * 3 + 2];
@@ -656,7 +732,7 @@
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(S[i * 3], S[i * 3 + 1], r + 2.6, 0, TAU); ctx.stroke();
       }
-      if (i === sel || i === hover) {
+      if (i === sel || i === hover || (spotOn && i === spot)) {
         ctx.strokeStyle = 'rgba(255,255,255,0.95)';
         ctx.lineWidth = i === sel ? 2.6 : 1.5;
         ctx.beginPath(); ctx.arc(S[i * 3], S[i * 3 + 1], r + 2.6, 0, TAU); ctx.stroke();
@@ -672,18 +748,18 @@
       if (!visible(i) || appearOf(i) < 1) continue;
       const persp = S[i * 3 + 2];
       const r = radiusOf(i) * persp * zoomR();
-      const show = i === hover || (selActive ? (i === sel || (dirSet.has(i) && r >= 2.4)) : r >= 6);
+      const show = i === hover || (spotOn && i === spot) || (selActive ? (i === sel || (dirSet.has(i) && r >= 2.4)) : r >= 6);
       if (!show) continue;
-      cands.push([i === sel ? 1e9 : i === hover ? 1e8 : r, i, r, persp]);
+      cands.push([i === sel ? 1e9 : i === hover ? 1e8 : spotOn && i === spot ? 1e7 : r, i, r, persp]);
     }
     cands.sort((a, b) => b[0] - a[0]);
     const placed = [];
     for (const [, i, r, persp] of cands) {
       const inL = selActive && (i === sel || ancSet.has(i) || descSet.has(i));
-      const fs = i === sel ? 13 : Math.min(12, Math.round(8 + r * 0.35));
+      const fs = i === sel ? 14 : Math.min(13, Math.round(9 + r * 0.35));
       const lx = S[i * 3], ly = S[i * 3 + 1] - r - 5;
-      if (ly - fs < 38) continue;
-      ctx.font = `700 ${fs}px Orbitron, ui-monospace, "SF Mono", monospace`;
+      if (ly - fs < topClear) continue;
+      ctx.font = `600 ${fs}px ${LABEL_FONT}`;
       const w2 = ctx.measureText(G.nodes[i].t).width / 2 + 3;
       let hit = false;
       for (const [x0, x1, y0, y1] of placed) { if (lx + w2 > x0 && lx - w2 < x1 && ly > y0 && ly - fs < y1) { hit = true; break; } }
@@ -725,12 +801,13 @@
     panX = ease(panX, tPanX, 0.12, dt, 0.05);
     panY = ease(panY, tPanY, 0.12, dt, 0.05);
     project();
+    updateSpot();
     draw();
     const idleMotion = (spinOn || driftOn) && sel === -1 && hover === -1;
     const settled = yaw === tYaw && pitch === tPitch && zoom === tZoom && panX === tPanX && panY === tPanY;
     if (idleMotion || !settled || now - t0 < APPEAR_MS) raf = requestAnimationFrame(frame);
   }
-  if (document.fonts && document.fonts.load) document.fonts.load('700 15px Orbitron').then(wake, wake);
+  if (document.fonts && document.fonts.load) document.fonts.load(`600 13px ${LABEL_FONT}`).then(wake, wake);
   wake();
 
   // ---- Hit testing ----
@@ -839,6 +916,8 @@
     document.body.classList.toggle('lineage-open', flat);
     for (const node of behindLineage) node.inert = flat;
     card.classList.toggle('open', sel !== -1 && inHelix);
+    intro.hidden = sel !== -1 || spot === -1;
+    if (sel !== -1) dismissHint();
     if (flat) {
       tooltip.style.display = 'none';
       lineageTitle.textContent = G.nodes[sel].t;
@@ -852,6 +931,16 @@
       cv.focus({ preventScroll: true });
     }
   }
+  // The hint has done its job once a language has been opened
+  const HINT_KEY = 'plgraph-help-seen';
+  const introHint = document.getElementById('intro-hint');
+  try { introHint.hidden = localStorage.getItem(HINT_KEY) === '1'; } catch {}
+  function dismissHint() {
+    if (introHint.hidden) return;
+    introHint.hidden = true;
+    try { localStorage.setItem(HINT_KEY, '1'); } catch {}
+  }
+  spotButton.addEventListener('click', () => { if (spot !== -1) select(spot); });
   document.getElementById('lineage-close').addEventListener('click', deselect);
   document.getElementById('lineage-locate').addEventListener('click', () => { inHelix = true; showSelection(); });
   document.getElementById('card-lineage').addEventListener('click', () => { inHelix = false; showSelection(); });
@@ -1091,7 +1180,7 @@
     return Math.abs(e.deltaY) >= 40 && Number.isInteger(e.deltaY);
   }
   addEventListener('wheel', (e) => {
-    const overPanel = e.target.closest && e.target.closest('#card, #lineage, #help-overlay, #search-results, #all-langs');
+    const overPanel = e.target.closest && e.target.closest('#card, #lineage, #dock, #help-overlay, #search-results, #all-langs');
     if (overPanel) { if (e.ctrlKey) e.preventDefault(); return; }
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Ht : 1;
@@ -1176,15 +1265,9 @@
   const helpOverlay = document.getElementById('help-overlay');
   const btnHelp = document.getElementById('btn-help');
   const helpClose = document.getElementById('help-close');
-  const HELP_KEY = 'plgraph-help-seen';
-  let replayIntroOnClose = false;   // true only for the first-visit auto-open
   const openHelp = () => { helpOverlay.hidden = false; helpClose.focus(); };
   const closeHelp = () => {
     helpOverlay.hidden = true;
-    try { localStorage.setItem(HELP_KEY, '1'); } catch {}
-    // replay the appear intro the visitor could not see behind the modal (no-op when REDUCED: APPEAR_MS === 0)
-    if (replayIntroOnClose && APPEAR_MS) t0 = performance.now();
-    replayIntroOnClose = false;
     btnHelp.focus();
   };
   btnHelp.addEventListener('click', openHelp);
@@ -1198,9 +1281,6 @@
     stops[(at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !helpOverlay.hidden) { e.stopImmediatePropagation(); closeHelp(); } }, true);
-  let helpSeen = false; try { helpSeen = localStorage.getItem(HELP_KEY) === '1'; } catch {}
-  // #lang= share links land straight on the shared node; help stays reachable via the "?" button
-  if (!helpSeen && !/^#lang=./.test(location.hash)) { replayIntroOnClose = true; openHelp(); }
 
   // ---- Time-axis flip (oldest up ⇄ newest up) ----
   const btnFlip = document.getElementById('btn-flip');
