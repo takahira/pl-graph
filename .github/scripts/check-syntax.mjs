@@ -88,7 +88,16 @@ let checked = 0;
 let failed = 0;
 let modules = 0;
 for (const script of scanScripts(html)) {
-  if (script.attrs.has('src')) continue;                // external: nothing inline to compile
+  const srcAttr = script.attrs.get('src');
+  if (srcAttr !== undefined) {                          // a file of this site: compile it too
+    try {
+      new Script(readFileSync(srcAttr, 'utf8'), { filename: srcAttr });
+    } catch (err) {
+      console.error('FAIL: ' + String(err.stack).split('\n').slice(0, 3).join('\n'));
+      failed += 1;
+    }
+    continue;
+  }
   const type = (script.attrs.get('type') ?? '').trim().toLowerCase();
   if (type === 'module') { modules += 1; continue; }    // an ES module is not a classic script
   if (type && !JS_MIME.has(type)) continue;             // data block, not code

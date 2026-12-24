@@ -3,7 +3,8 @@
 An interactive 3D visualization of how programming languages influenced one another,
 built from Wikipedia's *influenced / influenced by* data. Languages spiral up a **time helix**
 (height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by number of connections.
-Click a language to see its direct influences (influenced by in amber, influenced in cyan). Left idle,
+Click a language to open its lineage: what influenced it on the left, what it influenced on the
+right, up to three generations each way. Left idle,
 the view slowly drifts down the timeline and loops. Selections are shareable — picking a
 language puts a `#lang=` link in the URL bar.
 
@@ -25,8 +26,9 @@ language puts a `#lang=` link in the URL bar.
 - Drag / one finger — rotate & tilt
 - Two-finger scroll — pan
 - Mouse wheel / pinch — zoom
-- Click a node — select, show direct influences, open detail card (Esc or click empty space to
-  deselect and restore the previous view)
+- Click a node — open its lineage (Esc or Close returns to the helix as you left it)
+- In the lineage — choose 1–3 generations, point at a language to trace its route, click to move
+  to it, or use *Show in helix* to see the selection in 3D with a detail card
 - Dock (above the legend) — flip time axis · auto-rotate · time drift · center-on-click · help (?)
 - Search (top right) — jump to a language (arrow keys + Enter work too)
 - Legend chips — show the languages that include a paradigm

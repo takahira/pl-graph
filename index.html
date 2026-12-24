@@ -139,7 +139,7 @@
   #card-title { font-family: 'Orbitron', ui-monospace, monospace; font-size: 1.22rem; font-weight: 700; letter-spacing: 0.1em; padding-right: 40px; overflow-wrap: anywhere; }
   #card-meta { margin-top: 6px; font-size: 0.89rem; color: var(--text-dim); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   #card-meta i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-  #card-designer { flex-basis: 100%; }
+  #card-meta .designer { flex-basis: 100%; }
   #card-body { overflow-y: auto; padding: 10px 16px 12px; }
   #card h3 { font-size: 0.84rem; font-weight: 600; letter-spacing: 0.08em; margin: 10px 0 5px; }
   #card h3.up { color: var(--accent-up); }
@@ -289,6 +289,7 @@
   }
   @media (prefers-reduced-motion: reduce) { #all-langs { transition: none; } }
 </style>
+<link rel="stylesheet" href="lineage.css">
 </head>
 <body>
 <main>
@@ -319,6 +320,19 @@
   <div id="legend" role="group" aria-label="Paradigm legend"></div>
 </div>
 
+<section id="lineage" aria-labelledby="lineage-title" hidden>
+  <div id="lineage-head">
+    <h2 id="lineage-title" tabindex="-1"></h2>
+    <div id="lineage-meta"></div>
+    <div id="lineage-tools">
+      <div id="lineage-depth" role="group" aria-label="Generations to show"><span>Generations</span></div>
+      <button id="lineage-locate" type="button">Show in helix</button>
+      <button id="lineage-close" type="button">Close</button>
+    </div>
+  </div>
+  <div id="lineage-scroll"></div>
+</section>
+
 <aside id="card" aria-live="polite">
   <button id="btn-close" aria-label="Close">✕</button>
   <div id="card-head">
@@ -327,6 +341,7 @@
   </div>
   <div id="card-body"></div>
   <div id="card-foot">
+    <button id="card-lineage" type="button">Show lineage</button>
     <a id="card-wiki" href="#" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>
   </div>
 </aside>
@@ -341,7 +356,7 @@
       <li><span class="k">Drag / one finger</span><span class="d">Rotate (horizontal) &amp; tilt (vertical)</span></li>
       <li><span class="k">Two-finger scroll</span><span class="d">Pan (up/down, left/right)</span></li>
       <li><span class="k">Mouse wheel / pinch</span><span class="d">Zoom</span></li>
-      <li><span class="k">Click a node</span><span class="d">Select &amp; show direct influences (influenced by = amber, influenced = cyan)</span></li>
+      <li><span class="k">Click a node</span><span class="d">Open its lineage: what influenced it on the left, what it influenced on the right, up to 3 generations</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
       <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
       <li><span class="k">Controls (above legend)</span><span class="d">Flip time axis · auto-rotate · time drift · center-on-click</span></li>
@@ -364,6 +379,7 @@
 </section>
 
 <script src="data.js"></script>
+<script src="lineage.js"></script>
 <script>
 (() => {
   'use strict';
@@ -732,6 +748,7 @@
 
   // ---- Detail card ----
   const card = document.getElementById('card');
+  const tooltip = document.getElementById('tooltip');
   const cardTitle = document.getElementById('card-title');
   const cardMeta = document.getElementById('card-meta');
   const cardBody = document.getElementById('card-body');
@@ -749,10 +766,8 @@
     row.addEventListener('click', () => onPick(i));
     return row;
   }
-  function fillCard(i) {
-    const n = G.nodes[i];
-    cardTitle.textContent = n.t;
-    cardMeta.textContent = '';
+  function describe(i) {   // year, paradigms, designer: shared by the card and the lineage header
+    const n = G.nodes[i], parts = [];
     const paras = bucketsOf(i).map((g) => {
       const dot = document.createElement('i'); dot.style.background = colorOf(g);
       const para = document.createElement('span');
@@ -760,14 +775,20 @@
       return para;
     });
     const yr = document.createElement('span'); yr.textContent = n.a !== null ? `${n.a}` : 'Year unknown';
-    cardMeta.append(yr, ...paras);
+    parts.push(yr, ...paras);
     if (n.d) {
       const names = n.d.split(', ');
       const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3} more` : n.d;
-      const ds = document.createElement('span'); ds.id = 'card-designer'; ds.textContent = `By ${shown}`;
-      cardMeta.appendChild(ds);
+      const ds = document.createElement('span'); ds.className = 'designer'; ds.textContent = `By ${shown}`;
+      parts.push(ds);
     }
-    cardWiki.href = WIKI + encodeURIComponent(n.w.replace(/ /g, '_'));
+    return parts;
+  }
+  const wikiUrl = (i) => WIKI + encodeURIComponent(G.nodes[i].w.replace(/ /g, '_'));
+  function fillCard(i) {
+    cardTitle.textContent = G.nodes[i].t;
+    cardMeta.replaceChildren(...describe(i));
+    cardWiki.href = wikiUrl(i);
     cardBody.textContent = '';
     const byYear = (a, b) => (G.nodes[a].a ?? 9999) - (G.nodes[b].a ?? 9999);
     const secs = [
@@ -783,6 +804,58 @@
     cardBody.scrollTop = 0;
   }
 
+  // ---- Lineage view (lineage.js): opens on selection, the helix stays one click away ----
+  const DEPTHS = [1, 2, 3];
+  const lineageEl = document.getElementById('lineage');
+  const lineageTitle = document.getElementById('lineage-title');
+  const lineageMeta = document.getElementById('lineage-meta');
+  const behindLineage = document.querySelectorAll('main, header, #dock, #all-langs');
+  let inHelix = false;   // true: the selection is shown in the helix, with the card beside it
+  const dotOf = (i) => {
+    const colors = bucketsOf(i).map(colorOf), step = 100 / colors.length;
+    return `conic-gradient(${colors.map((c, k) => `${c} ${k * step}% ${(k + 1) * step}%`).join(', ')})`;
+  };
+  const lineage = createLineageView({
+    root: document.getElementById('lineage-scroll'), inc, out,
+    label: (i) => G.nodes[i].t, year: (i) => G.nodes[i].a, weight: (i) => G.nodes[i].c, dot: dotOf,
+    upLabel: 'Influenced by', downLabel: 'Influenced', onPick: (i) => select(i),
+  });
+  const depthButtons = DEPTHS.map((d) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = d;
+    b.addEventListener('click', () => setDepth(d));
+    return b;
+  });
+  document.getElementById('lineage-depth').append(...depthButtons);
+  function setDepth(d) {
+    depthButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(DEPTHS[k] === d)));
+    lineage.setDepth(d);
+  }
+  setDepth(matchMedia('(max-width: 640px)').matches ? 1 : 2);
+
+  function showSelection() {
+    const flat = sel !== -1 && !inHelix, wasFlat = !lineageEl.hidden;
+    lineageEl.hidden = !flat;
+    document.body.classList.toggle('lineage-open', flat);
+    for (const node of behindLineage) node.inert = flat;
+    card.classList.toggle('open', sel !== -1 && inHelix);
+    if (flat) {
+      tooltip.style.display = 'none';
+      lineageTitle.textContent = G.nodes[sel].t;
+      const wiki = document.createElement('a');
+      wiki.href = wikiUrl(sel); wiki.target = '_blank'; wiki.rel = 'noopener noreferrer'; wiki.textContent = 'Wikipedia';
+      lineageMeta.replaceChildren(...describe(sel), wiki);
+      lineage.show(sel);
+      lineageTitle.focus({ preventScroll: true });
+    } else if (wasFlat) {
+      lineage.hide();
+      cv.focus({ preventScroll: true });
+    }
+  }
+  document.getElementById('lineage-close').addEventListener('click', deselect);
+  document.getElementById('lineage-locate').addEventListener('click', () => { inHelix = true; showSelection(); });
+  document.getElementById('card-lineage').addEventListener('click', () => { inHelix = false; showSelection(); });
+
   function select(i) {
     if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY, driftY };
     if (!visible(i)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
@@ -790,14 +863,15 @@
     wake();
     ancSet = new Set(inc[i]); descSet = new Set(out[i]); dirSet = new Set([...inc[i], ...out[i]]);
     fillCard(i);
-    card.classList.add('open');
     if (focusOn) focusNode(i);
+    showSelection();
     try { history.replaceState(null, '', '#lang=' + encodeURIComponent(G.nodes[i].w)); } catch {}
   }
   function deselect() {
     sel = -1; ancSet = descSet = dirSet = null;
     wake();
-    card.classList.remove('open');
+    inHelix = false;
+    showSelection();
     if (savedCam) {   // restore the pre-selection view (yaw via the nearest equivalent angle)
       let ry = savedCam.yaw;
       while (ry - yaw > Math.PI) ry -= TAU;
@@ -902,7 +976,7 @@
       b.type = 'button';
       b.textContent = n.t + (n.a === null ? '' : ' \u00b7 ' + n.a);
       b.setAttribute('aria-label', n.t + (n.a === null ? ', year unknown' : ', ' + n.a));
-      b.addEventListener('click', () => { select(i); cv.focus(); });
+      b.addEventListener('click', () => select(i));
       item.appendChild(b);
       frag.appendChild(item);
     }
@@ -936,7 +1010,6 @@
   });
 
   // ---- Pointer interaction ----
-  const tooltip = document.getElementById('tooltip');
   let dragging = false, moved = 0, px = 0, py = 0, pinched = false;
   const pointers = new Map();
   let pinchDist = 0, pinchX = 0, pinchY = 0;
@@ -1018,7 +1091,7 @@
     return Math.abs(e.deltaY) >= 40 && Number.isInteger(e.deltaY);
   }
   addEventListener('wheel', (e) => {
-    const overPanel = e.target.closest && e.target.closest('#card, #help-overlay, #search-results, #all-langs');
+    const overPanel = e.target.closest && e.target.closest('#card, #lineage, #help-overlay, #search-results, #all-langs');
     if (overPanel) { if (e.ctrlKey) e.preventDefault(); return; }
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Ht : 1;
