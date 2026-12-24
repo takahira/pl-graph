@@ -2,7 +2,7 @@
 
 An interactive 3D visualization of how programming languages influenced one another,
 built from Wikipedia's *influenced / influenced by* data. Languages spiral up a **time helix**
-(height = year of appearance), colored by paradigm and sized by number of connections.
+(height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by number of connections.
 Click a language to see its direct influences (influenced by in amber, influenced in cyan). Left idle,
 the view slowly drifts down the timeline and loops. Selections are shareable — picking a
 language puts a `#lang=` link in the URL bar.
@@ -29,7 +29,7 @@ language puts a `#lang=` link in the URL bar.
   deselect and restore the previous view)
 - Dock (above the legend) — flip time axis · auto-rotate · time drift · center-on-click · help (?)
 - Search (top right) — jump to a language (arrow keys + Enter work too)
-- Legend chips — filter by paradigm
+- Legend chips — show the languages that include a paradigm
 
 ## Data notes
 
@@ -39,7 +39,7 @@ language puts a `#lang=` link in the URL bar.
 - Languages whose Wikipedia article has no language infobox (e.g. Bash) are not included.
 - Influence edges are Wikipedia's self-reported data, rendered as-is (a few edges point
   backwards in time).
-- Paradigm classification is a keyword heuristic; languages with an unknown year sit
+- Paradigms are grouped from the infobox by keyword, keeping every one that matches; languages with an unknown year sit
   on a separate "No year" ring past the newest one.
 
 ## Credits

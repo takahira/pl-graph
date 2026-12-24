@@ -343,14 +343,14 @@
       <li><span class="k">Mouse wheel / pinch</span><span class="d">Zoom</span></li>
       <li><span class="k">Click a node</span><span class="d">Select &amp; show direct influences (influenced by = amber, influenced = cyan)</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
-      <li><span class="k">Legend chips (bottom)</span><span class="d">Filter by paradigm (⌘/Shift to toggle individually)</span></li>
+      <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
       <li><span class="k">Controls (above legend)</span><span class="d">Flip time axis · auto-rotate · time drift · center-on-click</span></li>
       <li><span class="k">Esc</span><span class="d">Close selection &amp; restore the previous view</span></li>
       <li><span class="k">Tab to the graph, then ← → ↑ ↓</span><span class="d">Rotate &amp; tilt without a mouse (Shift + arrows to pan)</span></li>
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
     </ul>
-    <p id="help-foot">Height = year · color = paradigm · lines = influence. When left idle, the view slowly drifts down the timeline and loops back to the start.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+    <p id="help-foot">Height = year · color = paradigm (split when there are several) · lines = influence. When left idle, the view slowly drifts down the timeline and loops back to the start.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
   </div>
 </div>
 
@@ -384,33 +384,41 @@
   const GRAY = '#8a93a6';
   const colorOf = (g) => (g >= 0 ? COLORS[g] : GRAY);
   const bucketCount = new Map();
-  for (const n of G.nodes) bucketCount.set(n.g, (bucketCount.get(n.g) || 0) + 1);
+  // `p` lists every paradigm of a language that has several; otherwise `g` is the only one
+  const bucketsOf = (i) => G.nodes[i].p || [G.nodes[i].g];
+  for (let i = 0; i < N; i++) for (const g of bucketsOf(i)) bucketCount.set(g, (bucketCount.get(g) || 0) + 1);
   const chipDefs = G.buckets.map((name, g) => [g, name]).concat([[-1, 'Unknown']])
     .filter(([g]) => (bucketCount.get(g) || 0) > 0);   // an empty bucket would isolate into a blank screen
   const allBuckets = chipDefs.map(([g]) => g);
 
-  // ---- Glow sphere sprites (pre-rendered per color) ----
-  const mix = (srcHex, other, t) => {
-    const a = parseInt(srcHex.slice(1), 16), b = parseInt(other.slice(1), 16);
-    const ch = (sh) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * t);
-    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
-  };
+  // ---- Glow sphere sprites (pre-rendered per paradigm combination) ----
   const SPRITES = new Map();
-  function sprite(color) {
-    let c = SPRITES.get(color);
+  function sprite(buckets) {
+    const key = buckets.join();
+    let c = SPRITES.get(key);
     if (c) return c;
-    const S = 64;
+    const S = 64, colors = buckets.map(colorOf);
     c = document.createElement('canvas');
     c.width = c.height = S;
     const g = c.getContext('2d');
-    const grad = g.createRadialGradient(S * 0.38, S * 0.32, S * 0.05, S * 0.5, S * 0.5, S * 0.52);
-    grad.addColorStop(0, mix(color, '#ffffff', 0.85));
-    grad.addColorStop(0.3, mix(color, '#ffffff', 0.25));
-    grad.addColorStop(0.75, color);
-    grad.addColorStop(1, mix(color, '#000000', 0.5));
-    g.fillStyle = grad;
+    // One equal wedge per paradigm, clockwise from the top; a single one fills the disc
+    colors.forEach((color, k) => {
+      const from = -Math.PI / 2 + (k / colors.length) * TAU;
+      g.fillStyle = color;
+      g.beginPath();
+      if (colors.length > 1) g.moveTo(S / 2, S / 2);
+      g.arc(S / 2, S / 2, S / 2, from, from + TAU / colors.length);
+      g.fill();
+    });
+    const shade = g.createRadialGradient(S * 0.38, S * 0.32, S * 0.05, S * 0.5, S * 0.5, S * 0.52);
+    shade.addColorStop(0, 'rgba(255,255,255,0.85)');
+    shade.addColorStop(0.3, 'rgba(255,255,255,0.25)');
+    shade.addColorStop(0.75, 'rgba(255,255,255,0)');
+    shade.addColorStop(0.751, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = shade;
     g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.fill();
-    SPRITES.set(color, c);
+    SPRITES.set(key, c);
     return c;
   }
 
@@ -524,7 +532,7 @@
   const nodeScale = () => Math.max(0.55, Math.min(1.2, fitScale() / 0.32));
   const radiusOf = (i) => (1.7 + Math.sqrt(G.nodes[i].c) * 1.05) * nodeScale();
   const zoomR = () => (zoom <= 1 ? zoom : Math.min(1 + (zoom - 1) * 0.7, 3.2));
-  const visible = (i) => activeBuckets.has(G.nodes[i].g);
+  const visible = (i) => bucketsOf(i).some((g) => activeBuckets.has(g));
 
   // ---- Appear animation (oldest nodes light up first) ----
   let t0 = performance.now();   // let: restarted once when the first-visit help modal closes
@@ -626,7 +634,7 @@
       const r = radiusOf(i) * persp * zoomR() * (0.4 + 0.6 * ap) * (inL ? 1.35 : 1);
       if (r < 0.4) continue;
       const dr = r * 1.35;
-      ctx.drawImage(sprite(colorOf(G.nodes[i].g)), S[i * 3] - dr, S[i * 3 + 1] - dr, dr * 2, dr * 2);
+      ctx.drawImage(sprite(bucketsOf(i)), S[i * 3] - dr, S[i * 3 + 1] - dr, dr * 2, dr * 2);
       if (inL && i !== sel) {
         ctx.strokeStyle = ancSet.has(i) ? '#ffb454' : '#54d8ff';
         ctx.lineWidth = 2.4;
@@ -745,11 +753,14 @@
     const n = G.nodes[i];
     cardTitle.textContent = n.t;
     cardMeta.textContent = '';
-    const dot = document.createElement('i'); dot.style.background = colorOf(n.g);
-    const para = document.createElement('span'); para.appendChild(dot);
-    para.appendChild(document.createTextNode(n.g >= 0 ? G.buckets[n.g] : 'Unknown paradigm'));
+    const paras = bucketsOf(i).map((g) => {
+      const dot = document.createElement('i'); dot.style.background = colorOf(g);
+      const para = document.createElement('span');
+      para.append(dot, g >= 0 ? G.buckets[g] : 'Unknown paradigm');
+      return para;
+    });
     const yr = document.createElement('span'); yr.textContent = n.a !== null ? `${n.a}` : 'Year unknown';
-    cardMeta.append(yr, para);
+    cardMeta.append(yr, ...paras);
     if (n.d) {
       const names = n.d.split(', ');
       const shown = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3} more` : n.d;
@@ -774,7 +785,7 @@
 
   function select(i) {
     if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY, driftY };
-    if (!activeBuckets.has(G.nodes[i].g)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
+    if (!visible(i)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
     sel = i;
     wake();
     ancSet = new Set(inc[i]); descSet = new Set(out[i]); dirSet = new Set([...inc[i], ...out[i]]);
@@ -1041,7 +1052,7 @@
         activeBuckets.clear();
         if (soloed) for (const b of allBuckets) activeBuckets.add(b); else activeBuckets.add(g);
       }
-      if (sel !== -1 && !activeBuckets.has(G.nodes[sel].g)) deselect();   // no card for a node that is no longer drawn
+      if (sel !== -1 && !visible(sel)) deselect();   // no card for a node that is no longer drawn
       syncChips();
     });
     chips.set(g, chip); legend.appendChild(chip);

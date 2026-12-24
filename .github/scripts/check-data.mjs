@@ -30,6 +30,10 @@ try {
 if (stale.length) fail('README/meta counts out of sync with data.js:\n  ' + stale.join('\n  '));
 if (!G.edges.every(([s, t]) => Number.isInteger(s) && Number.isInteger(t) && s >= 0 && s < G.nodes.length && t >= 0 && t < G.nodes.length)) fail('edge index out of range');
 if (!G.nodes.every((n) => typeof n.t === 'string' && typeof n.w === 'string')) fail('node missing t/w');
+// `p` is present only for languages with several paradigms; its first entry is `g`.
+const validParadigms = (n) => n.p === undefined
+  || (Array.isArray(n.p) && n.p.length > 1 && n.p[0] === n.g && n.p.every((g) => G.buckets[g] !== undefined));
+if (!G.nodes.every(validParadigms)) fail('invalid paradigm list: ' + G.nodes.filter((n) => !validParadigms(n)).map((n) => n.t).join(', '));
 
 const residue = G.nodes.filter((n) => n.d && (/\[\[|\[http|\{\{|''/.test(n.d) || n.d.trim().startsWith('*')));
 if (residue.length) fail('wikitext residue in d: ' + residue.map((n) => n.t).join(', '));
