@@ -34,7 +34,9 @@ language puts a `#lang=` link in the URL bar.
   returns to the view as you left it)
 - *Show lineage* in the card — choose 1–3 generations, point at a language to trace its route,
   click to move to it (Esc or *Back to graph* returns to the helix and the card)
-- Dock (above the legend) — height by *Year* or *Influence* · turn upside down · auto-rotate · time drift · center-on-click · help (?)
+- *Year* / *Influence* (above the legend) — what the height shows
+- *Settings* — upside down · rotate · scroll through time · center on click
+- *How to use* — this list, in the page
 - Search (top right) — jump to a language (arrow keys + Enter work too)
 - Legend chips — show the languages that include a paradigm
 

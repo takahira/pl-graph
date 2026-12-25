@@ -114,17 +114,46 @@
     bottom: calc(var(--dock-bottom, 52px) + 14px + env(safe-area-inset-bottom));
     z-index: 6;
     display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+    max-height: calc(100vh - var(--dock-bottom, 52px) - 90px);   /* stay below the title */
   }
-  #controls { display: flex; gap: 8px; }
-  #controls button::after {
-    content: attr(data-tip);
-    position: absolute; bottom: calc(100% + 8px); left: 0; white-space: nowrap;
-    padding: 5px 9px; border-radius: 6px; background: var(--panel);
-    border: 1px solid var(--panel-border); color: var(--text);
-    font-family: 'Space Grotesk', -apple-system, sans-serif; font-size: 0.72rem; letter-spacing: 0.02em;
-    opacity: 0; pointer-events: none; transition: opacity 0.14s;
+  #controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #controls button {
+    flex: none; height: 36px; padding: 0 15px; border-radius: 9px; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; color: #eef3fb;
+    background: rgba(13, 19, 33, 0.97); border: 1.5px solid rgba(84, 216, 255, 0.55);
+    transition: border-color 0.15s, background 0.15s;
   }
-  #controls button:hover::after, #controls button:focus-visible::after { opacity: 1; }
+  #controls button:hover { border-color: rgba(84, 216, 255, 0.95); }
+  #controls button:focus-visible { outline: 2px solid rgba(84, 216, 255, 0.85); outline-offset: 3px; }
+  #controls #btn-settings[aria-expanded="true"] { background: #14354a; border-color: rgba(84, 216, 255, 0.95); }
+  /* Settings: closed until asked for. Each row is one switch, with its name and what it does */
+  #dock > * { flex: none; }
+  #dock > #settings {
+    order: -1;   /* above the buttons, but after them for Tab */
+    flex: 0 1 auto; min-height: 0; overflow-y: auto;   /* on a low screen the rows scroll, the buttons stay */
+    width: min(372px, calc(100vw - 28px)); padding: 3px 16px; border-radius: 14px;
+    background: rgba(13, 19, 33, 0.97); border: 1px solid rgba(150, 170, 215, 0.35);
+  }
+  #settings[hidden] { display: none; }
+  .set {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 14px; align-items: center;
+    width: 100%; padding: 10px 0; text-align: left; color: #eef3fb;
+    background: none; border: 0; border-top: 1px solid rgba(150, 170, 215, 0.16);
+  }
+  .set:first-child { border-top: 0; }
+  button.set { cursor: pointer; }
+  button.set:focus-visible { outline: 2px solid rgba(84, 216, 255, 0.85); outline-offset: -2px; border-radius: 6px; }
+  .set b { display: block; font-size: 0.92rem; font-weight: 600; }
+  .set small { display: block; margin-top: 1px; font-size: 0.8rem; color: var(--text-dim); }
+  .set i {   /* the switch itself */
+    position: relative; width: 44px; height: 25px; border-radius: 999px; background: #5b6a8c; transition: background 0.15s;
+  }
+  .set i::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 19px; height: 19px; border-radius: 50%;
+    background: #fff; transition: transform 0.15s;
+  }
+  .set[aria-checked="true"] i { background: #2b8fb3; }
+  .set[aria-checked="true"] i::after { transform: translateX(19px); }
   #legend {
     display: flex; flex-wrap: wrap; gap: 6px; max-width: min(430px, calc(100vw - 28px));
   }
@@ -187,45 +216,17 @@
   }
   #tooltip span { color: var(--text-dim); margin-left: 6px; }
 
-  /* Dock buttons (incl. the "?" help button) */
-  #controls button {
-    position: relative; flex: none;
-    width: 32px; height: 32px; border-radius: 9px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 0.9rem; font-weight: 700; cursor: pointer; color: #bfeaff;
-    background: radial-gradient(circle at 50% 34%, rgba(84, 216, 255, 0.20), rgba(13, 19, 33, 0.92));
-    border: 2px solid rgba(84, 216, 255, 0.55);
-    box-shadow: 0 0 12px rgba(84, 216, 255, 0.25), inset 0 0 8px rgba(84, 216, 255, 0.12);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    transition: box-shadow 0.18s, border-color 0.18s, color 0.18s, transform 0.18s;
+  /* What the height shows: a name and a two-part switch in one frame */
+  #axis { display: flex; flex: none; align-items: center; margin-right: 6px; }
+  #axis span {
+    height: 36px; padding: 0 11px 0 13px; display: flex; align-items: center; font-size: 0.86rem; color: var(--text-dim);
+    background: rgba(13, 19, 33, 0.97); border: 1.5px solid rgba(125, 145, 190, 0.45); border-right: 0; border-radius: 9px 0 0 9px;
   }
-  #controls button:hover {
-    color: #eaf7ff; border-color: rgba(84, 216, 255, 0.9);
-    box-shadow: 0 0 20px rgba(84, 216, 255, 0.5), inset 0 0 10px rgba(84, 216, 255, 0.22);
-    transform: scale(1.08);
-  }
-  #controls button:focus-visible { outline: 2px solid rgba(84, 216, 255, 0.85); outline-offset: 3px; }
-  #btn-flip.flipped {
-    color: #ffd9a8; border-color: rgba(255, 180, 84, 0.6);
-    background: radial-gradient(circle at 50% 34%, rgba(255, 180, 84, 0.18), rgba(13, 19, 33, 0.92));
-    box-shadow: 0 0 12px rgba(255, 180, 84, 0.25), inset 0 0 8px rgba(255, 180, 84, 0.12);
-  }
-  /* What the height shows: one two-part switch in front of the round buttons */
-  #axis { display: flex; flex: none; margin-right: 4px; }
-  #controls #axis button {
-    width: auto; padding: 0 12px; border-radius: 0; margin-left: -2px; font-size: 0.78rem; font-weight: 600;
-    color: var(--text-dim); border-color: rgba(125, 145, 190, 0.45);
-    background: rgba(13, 19, 33, 0.92); box-shadow: none;
-  }
-  #controls #axis button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
-  #controls #axis button:last-child { border-radius: 0 9px 9px 0; }
-  #controls #axis button:hover { color: #eaf7ff; transform: none; }
+  #controls #axis button { padding: 0 12px; border-radius: 0; color: var(--text-dim); border-color: rgba(125, 145, 190, 0.45); }
+  #controls #axis #axis-influence { border-radius: 0 9px 9px 0; margin-left: -1.5px; }
+  #controls #axis button:hover { color: #eaf7ff; }
   #controls #axis button[aria-pressed="true"] {
-    z-index: 1; color: #eaf7ff; border-color: rgba(84, 216, 255, 0.75); background: #14354a;
-  }
-  #controls button.off {
-    color: var(--text-dim); border-color: rgba(125, 145, 190, 0.28);
-    background: rgba(13, 19, 33, 0.9); box-shadow: none;
+    position: relative; z-index: 1; color: #eaf7ff; border-color: rgba(84, 216, 255, 0.75); background: #14354a;
   }
 
   /* Help modal */
@@ -264,6 +265,11 @@
     * { transition: none !important; }
   }
 
+  @media (max-width: 900px) {   /* without the name, the buttons stay clear of the card, and fit one row on a phone */
+    #axis span { display: none; }
+    #controls #axis #axis-year { border-radius: 9px 0 0 9px; }
+  }
+
   @media (max-width: 640px) {
     header { padding: 14px 165px 30px 14px; }   /* keep space for the search box on the right */
     header h1 { font-size: 0.74rem; letter-spacing: 0.05em; line-height: 1.35; }
@@ -273,17 +279,17 @@
     #search { padding: 6px 10px; font-size: 0.8rem; }
     #card { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 46vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     #dock { left: 10px; right: 10px; bottom: calc(var(--dock-bottom, 52px) + 10px + env(safe-area-inset-bottom)); }
-    /* One swipeable row: the height switch, the colour key, then the toggles; help stays pinned at the right */
-    #dock { flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-    #dock::-webkit-scrollbar { display: none; }
-    #controls { display: contents; }
-    #axis { order: -2; }
-    #legend { order: -1; flex: none; flex-wrap: nowrap; gap: 6px; max-width: none; }
-    .chip { min-height: 38px; padding: 0 12px; font-size: 0.86rem; white-space: nowrap; }
-    #controls button, #controls #axis button { height: 38px; }
-    #controls button { width: 38px; }
-    #controls button::after { display: none; }
-    #controls #btn-help { position: sticky; right: 0; background: #0d1321; }
+    /* The colour key is one swipeable row (the padding leaves room for focus rings) */
+    #dock { align-items: stretch; gap: 5px; }
+    #dock > #settings { width: auto; margin-bottom: 3px; }
+    #legend { flex-wrap: nowrap; max-width: none; padding: 3px; margin: 0 -3px -3px; overflow-x: auto; scrollbar-width: none; }
+    #legend::-webkit-scrollbar { display: none; }
+    .chip { flex: none; min-height: 38px; padding: 0 12px; font-size: 0.86rem; white-space: nowrap; }
+    #axis { margin-right: 0; }
+    #controls button { padding: 0 12px; }
+  }
+  @media (max-height: 520px) {
+    #settings:not([hidden]) ~ #legend { display: none; }   /* a phone on its side has no room for both */
   }
 
   /* Visible only to assistive tech. NOT display:none -- that would hide it from
@@ -353,14 +359,26 @@
 <div id="dock">
   <div id="controls">
     <div id="axis" role="group" aria-label="What the height shows">
-      <button id="axis-year" type="button" data-tip="Height = year of appearance" aria-pressed="true">Year</button>
-      <button id="axis-influence" type="button" data-tip="Height = influence on later languages" aria-pressed="false">Influence</button>
+      <span aria-hidden="true">Height</span>
+      <button id="axis-year" type="button" aria-pressed="true">Year</button>
+      <button id="axis-influence" type="button" aria-pressed="false">Influence</button>
     </div>
-    <button id="btn-flip" data-tip="Turn the vertical axis upside down" aria-label="Turn the vertical axis upside down" aria-pressed="false">⇅</button>
-    <button id="btn-rotate" data-tip="Auto-rotation on / off" aria-label="Toggle auto-rotation" aria-pressed="true">⟳</button>
-    <button id="btn-drift" data-tip="Time drift on / off" aria-label="Toggle time drift" aria-pressed="true">⇊</button>
-    <button id="btn-focus" data-tip="Center view on click on / off" aria-label="Toggle centering on click" aria-pressed="true">◎</button>
-    <button id="btn-help" data-tip="How to use" aria-label="Show help">?</button>
+    <button id="btn-settings" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    <button id="btn-help" type="button">How to use</button>
+  </div>
+  <div id="settings" role="group" aria-label="Settings" hidden>
+    <button id="btn-flip" class="set" type="button" role="switch" aria-checked="false" aria-labelledby="btn-flip-name" aria-describedby="btn-flip-what">
+      <span><b id="btn-flip-name">Upside down</b><small id="btn-flip-what">Turn the vertical axis over</small></span><i></i>
+    </button>
+    <button id="btn-rotate" class="set" type="button" role="switch" aria-checked="true" aria-labelledby="btn-rotate-name" aria-describedby="btn-rotate-what">
+      <span><b id="btn-rotate-name">Rotate</b><small id="btn-rotate-what">Turn slowly while nothing is selected</small></span><i></i>
+    </button>
+    <button id="btn-drift" class="set" type="button" role="switch" aria-checked="true" aria-labelledby="btn-drift-name" aria-describedby="btn-drift-what">
+      <span><b id="btn-drift-name">Scroll</b><small id="btn-drift-what">Travel through time while nothing is selected</small></span><i></i>
+    </button>
+    <button id="btn-focus" class="set" type="button" role="switch" aria-checked="true" aria-labelledby="btn-focus-name" aria-describedby="btn-focus-what">
+      <span><b id="btn-focus-name">Center on click</b><small id="btn-focus-what">Bring the sphere you click to the middle</small></span><i></i>
+    </button>
   </div>
   <div id="legend" role="group" aria-label="Paradigm legend"></div>
 </div>
@@ -403,7 +421,8 @@
       <li><span class="k">Click a node</span><span class="d">Show its details on the right: what influenced it and what it influenced. <em>Show lineage</em> there opens up to 3 generations</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
       <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
-      <li><span class="k">Controls (above legend)</span><span class="d">Height by year or by influence · turn upside down · auto-rotate · time drift · center-on-click</span></li>
+      <li><span class="k">Year / Influence</span><span class="d">What the height shows</span></li>
+      <li><span class="k">Settings</span><span class="d">Upside down · rotate · scroll through time · center on click</span></li>
       <li><span class="k">Esc</span><span class="d">Back to the graph from the lineage, then clear the selection (the previous view comes back)</span></li>
       <li><span class="k">Tab to the graph, then ← → ↑ ↓</span><span class="d">Rotate &amp; tilt without a mouse (Shift + arrows to pan)</span></li>
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
@@ -1037,6 +1056,7 @@
     if (!visible(i)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
     sel = i;
     wake();
+    if (matchMedia('(max-width: 640px)').matches) setSettingsOpen(false);   // the details open where the settings are
     ancSet = new Set(inc[i]); descSet = new Set(out[i]); dirSet = new Set([...inc[i], ...out[i]]);
     fillCard(i);
     if (focusOn) focusNode(i);
@@ -1378,24 +1398,39 @@
   }));
 
   // ---- Vertical flip (oldest or most influential on top ⇄ at the bottom) ----
+  const setSwitch = (btn, on) => btn.setAttribute('aria-checked', String(on));
   const btnFlip = document.getElementById('btn-flip');
   btnFlip.addEventListener('click', () => {
     dirY = -dirY;
     placeHeights();
-    btnFlip.classList.toggle('flipped', dirY < 0);
-    btnFlip.setAttribute('aria-pressed', String(dirY < 0));
+    setSwitch(btnFlip, dirY < 0);
     if (focusOn && sel !== -1) focusNode(sel);
   });
 
   // ---- Rotation / drift / centering toggles ----
   const btnRotate = document.getElementById('btn-rotate');
   const btnDrift = document.getElementById('btn-drift');
-  const setToggle = (btn, on) => { btn.classList.toggle('off', !on); btn.setAttribute('aria-pressed', String(on)); };
   const btnFocus = document.getElementById('btn-focus');
-  setToggle(btnRotate, spinOn); setToggle(btnDrift, driftOn); setToggle(btnFocus, focusOn);
-  btnRotate.addEventListener('click', () => { spinOn = !spinOn; setToggle(btnRotate, spinOn); });
-  btnDrift.addEventListener('click', () => { driftOn = !driftOn; setToggle(btnDrift, driftOn); });
-  btnFocus.addEventListener('click', () => { focusOn = !focusOn; setToggle(btnFocus, focusOn); });
+  setSwitch(btnRotate, spinOn); setSwitch(btnDrift, driftOn); setSwitch(btnFocus, focusOn);
+  btnRotate.addEventListener('click', () => { spinOn = !spinOn; setSwitch(btnRotate, spinOn); });
+  btnDrift.addEventListener('click', () => { driftOn = !driftOn; setSwitch(btnDrift, driftOn); });
+  btnFocus.addEventListener('click', () => { focusOn = !focusOn; setSwitch(btnFocus, focusOn); });
+
+  // ---- Settings ----
+  const btnSettings = document.getElementById('btn-settings');
+  const settingsPanel = document.getElementById('settings');
+  function setSettingsOpen(open) {
+    settingsPanel.hidden = !open;
+    btnSettings.setAttribute('aria-expanded', String(open));
+  }
+  btnSettings.addEventListener('click', () => setSettingsOpen(settingsPanel.hidden));
+  // Esc closes the settings before it clears a selection. Search and the lineage have their own Esc.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || settingsPanel.hidden || lineageOpen || e.target === search) return;
+    e.stopImmediatePropagation();
+    setSettingsOpen(false);
+    btnSettings.focus();
+  }, true);
 
   // ---- URL hash restore ----
   // On load, and again whenever the hash changes in the same tab (a share link pasted into
