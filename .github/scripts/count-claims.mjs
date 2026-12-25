@@ -1,6 +1,6 @@
-// The node/edge counts quoted in README.md and index.html <meta> tags.
+// The node/edge counts and the snapshot date quoted in README.md and index.html <meta> tags.
 //
-// data.js is the single source of truth for the counts. This module is the single
+// data.js is the single source of truth for them. This module is the single
 // definition of *where* the prose quotes them:
 //   - check-data.mjs (CI) fails if any quoted count disagrees with data.js;
 //   - the data generator's publish step (private pl-graph-data repo, scripts/publish.mjs)
@@ -10,17 +10,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// `kind` is which count the number states. Each `re` has exactly three groups --
+// `kind` is which count the number states, or 'fetched' for the date. Each `re` has exactly three groups --
 // (text before)(the number)(text after) -- and must match exactly once in its file.
 export const CLAIMS = [
   { file: 'README.md', kind: 'nodes', re: /(^- )(\d[\d,]*)( languages, )/m },
   { file: 'README.md', kind: 'edges', re: /( languages, )(\d[\d,]*)( influence edges)/ },
   { file: 'index.html', kind: 'nodes', re: /(<meta name="description" content="[^"]*?\bhow )(\d[\d,]*)( programming languages)/ },
+  { file: 'README.md', kind: 'fetched', re: /(\(snapshot fetched )(\d{4}-\d\d-\d\d)(\))/ },
   { file: 'index.html', kind: 'nodes', re: /(<meta property="og:description" content=")(\d[\d,]*)( languages spiral)/ },
 ];
 
-const toInt = (s) => Number(s.replace(/,/g, ''));
-const format = (n) => n.toLocaleString('en-US');   // 1058 -> "1,058", as the README writes it
+const parse = (s, kind) => (kind === 'fetched' ? s : Number(s.replace(/,/g, '')));
+const format = (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : v);   // 1058 -> "1,058", as the README writes it
 
 const matchOnce = (text, { file, re }) => {
   const all = [...text.matchAll(new RegExp(re.source, re.flags + 'g'))];
@@ -39,10 +40,10 @@ const reader = (root) => {
 /** Read every claim under `root`: [{ file, kind, value }]. Throws if a pattern is missing. */
 export function readClaims(root) {
   const text = reader(root);
-  return CLAIMS.map((claim) => ({ file: claim.file, kind: claim.kind, value: toInt(matchOnce(text(claim.file), claim)[2]) }));
+  return CLAIMS.map((claim) => ({ file: claim.file, kind: claim.kind, value: parse(matchOnce(text(claim.file), claim)[2], claim.kind) }));
 }
 
-/** Claims that disagree with `counts` ({ nodes, edges }), as human-readable strings. */
+/** Claims that disagree with `counts` ({ nodes, edges, fetched }), as human-readable strings. */
 export function mismatches(root, counts) {
   return readClaims(root)
     .filter((c) => c.value !== counts[c.kind])

@@ -23,11 +23,11 @@ if (G.nodes.length < MIN_NODE_COUNT) fail('unexpected node count: ' + G.nodes.le
 if (G.edges.length < MIN_EDGE_COUNT) fail('unexpected edge count: ' + G.edges.length + ', expected >= ' + MIN_EDGE_COUNT);
 let stale;
 try {
-  stale = mismatches('.', { nodes: G.nodes.length, edges: G.edges.length });
+  stale = mismatches('.', { nodes: G.nodes.length, edges: G.edges.length, fetched: G.fetched });
 } catch (err) {
   fail('count claim not found: ' + err.message);
 }
-if (stale.length) fail('README/meta counts out of sync with data.js:\n  ' + stale.join('\n  '));
+if (stale.length) fail('README/meta out of sync with data.js:\n  ' + stale.join('\n  '));
 if (!G.edges.every(([s, t]) => Number.isInteger(s) && Number.isInteger(t) && s >= 0 && s < G.nodes.length && t >= 0 && t < G.nodes.length)) fail('edge index out of range');
 if (!G.nodes.every((n) => typeof n.t === 'string' && typeof n.w === 'string')) fail('node missing t/w');
 // `p` is present only for languages with several paradigms; its first entry is `g`.
