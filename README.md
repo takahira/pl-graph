@@ -2,7 +2,9 @@
 
 An interactive 3D visualization of how programming languages influenced one another,
 built from Wikipedia's *influenced / influenced by* data. Languages spiral up a **time helix**
-(height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by number of connections.
+(height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by influence.
+One switch turns the height from year to influence: the same spheres slide up or down, and the ancestors
+everyone builds on (ALGOL 60, ALGOL 58, Lisp) rise to the top.
 Click a language to see what influenced it and what it influenced in a card beside the helix;
 from there, *Show lineage* lays out up to three generations each way. Left idle,
 the view slowly drifts down the timeline, lighting up one influential language at a time. Selections are shareable — picking a
@@ -19,6 +21,8 @@ language puts a `#lang=` link in the URL bar.
   no libraries, no external requests — fonts are bundled, so it also works offline.
 - The helix layout is computed once at load from each node's year; the per-frame loop only
   projects and draws.
+- Influence is PageRank run against the arrows: every language passes its score back to the ones
+  that influenced it, so reaching many languages indirectly counts too.
 - Run locally: clone and open `index.html` — no server, no build required.
 
 ## Controls
@@ -30,7 +34,7 @@ language puts a `#lang=` link in the URL bar.
   returns to the view as you left it)
 - *Show lineage* in the card — choose 1–3 generations, point at a language to trace its route,
   click to move to it (Esc or *Back to graph* returns to the helix and the card)
-- Dock (above the legend) — flip time axis · auto-rotate · time drift · center-on-click · help (?)
+- Dock (above the legend) — height by *Year* or *Influence* · turn upside down · auto-rotate · time drift · center-on-click · help (?)
 - Search (top right) — jump to a language (arrow keys + Enter work too)
 - Legend chips — show the languages that include a paradigm
 
@@ -38,7 +42,8 @@ language puts a `#lang=` link in the URL bar.
 
 - Built from the *influenced / influenced by* fields of language infoboxes on English
   Wikipedia (snapshot fetched 2026-12-25). The few fields an infobox hands over to
-  Wikidata are filled in from there.
+  Wikidata are filled in from there. When the infobox has no year, it comes from the article's
+  "Programming languages created in …" category or from its text.
 - `data.js` is a prebuilt artifact — the extraction pipeline is not included in this repository.
 - Languages whose Wikipedia article has no language infobox (e.g. Bash) are not included.
 - Influence edges are Wikipedia's self-reported data, rendered as-is (a few edges point

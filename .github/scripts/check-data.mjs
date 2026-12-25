@@ -35,6 +35,12 @@ const validParadigms = (n) => n.p === undefined
   || (Array.isArray(n.p) && n.p.length > 1 && n.p[0] === n.g && n.p.every((g) => G.buckets[g] !== undefined));
 if (!G.nodes.every(validParadigms)) fail('invalid paradigm list: ' + G.nodes.filter((n) => !validParadigms(n)).map((n) => n.t).join(', '));
 
+// `r` drives the size and the influence axis: exactly 1 for a language that influenced
+// nobody (the viewer puts those on a ring of their own), more than 1 for every other.
+const influential = new Set(G.edges.map(([s]) => s));
+const wrongInfluence = G.nodes.filter((n, i) => !Number.isFinite(n.r) || (influential.has(i) ? n.r <= 1 : n.r !== 1));
+if (wrongInfluence.length) fail('influence score disagrees with the edges: ' + wrongInfluence.map((n) => n.t).join(', '));
+
 const residue = G.nodes.filter((n) => n.d && (/\[\[|\[http|\{\{|''/.test(n.d) || n.d.trim().startsWith('*')));
 if (residue.length) fail('wikitext residue in d: ' + residue.map((n) => n.t).join(', '));
 
@@ -55,16 +61,16 @@ if (midSentence.length) fail('infobox label residue in d: ' + midSentence.map((n
 // `a` is the year of first appearance. `null` means unknown, which the viewer
 // places on a separate "No year" ring -- deliberately preferred over a wrong year.
 const EXPECTED = [
-  // Regression pins: these carried a stable-release year. JADE's article has since
-  // gained a first-release date.
+  // Regression pins: these carried a stable-release year (2022-2025). Their articles
+  // do give the year of first appearance, in the infobox or in the text.
   ['JADE (programming language)', { a: 1996 }],
-  ['OpenCL', { a: null }],
-  ['Visual Prolog', { a: null }],
-  ['XSB', { a: null }],
+  ['OpenCL', { a: 2009 }],
+  ['Visual Prolog', { a: 1986 }],
+  ['XSB', { a: 1993 }],
   // Found by enumerating ALL records that depended on the stable-release
   // fallback rather than filtering on `a >= 2018`; wrong the same way, but too
   // old-looking to stand out.
-  ['Mirah (programming language)', { a: null }],
+  ['Mirah (programming language)', { a: 2008 }],
   ['Script.NET', { a: null }],
   // The language, not the engine it ships in.
   ['Godot (game engine)', { t: 'GDScript' }],

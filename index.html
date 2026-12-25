@@ -210,6 +210,19 @@
     background: radial-gradient(circle at 50% 34%, rgba(255, 180, 84, 0.18), rgba(13, 19, 33, 0.92));
     box-shadow: 0 0 12px rgba(255, 180, 84, 0.25), inset 0 0 8px rgba(255, 180, 84, 0.12);
   }
+  /* What the height shows: one two-part switch in front of the round buttons */
+  #axis { display: flex; flex: none; margin-right: 4px; }
+  #controls #axis button {
+    width: auto; padding: 0 12px; border-radius: 0; margin-left: -2px; font-size: 0.78rem; font-weight: 600;
+    color: var(--text-dim); border-color: rgba(125, 145, 190, 0.45);
+    background: rgba(13, 19, 33, 0.92); box-shadow: none;
+  }
+  #controls #axis button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
+  #controls #axis button:last-child { border-radius: 0 9px 9px 0; }
+  #controls #axis button:hover { color: #eaf7ff; transform: none; }
+  #controls #axis button[aria-pressed="true"] {
+    z-index: 1; color: #eaf7ff; border-color: rgba(84, 216, 255, 0.75); background: #14354a;
+  }
   #controls button.off {
     color: var(--text-dim); border-color: rgba(125, 145, 190, 0.28);
     background: rgba(13, 19, 33, 0.9); box-shadow: none;
@@ -260,13 +273,15 @@
     #search { padding: 6px 10px; font-size: 0.8rem; }
     #card { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 46vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
     #dock { left: 10px; right: 10px; bottom: calc(var(--dock-bottom, 52px) + 10px + env(safe-area-inset-bottom)); }
-    /* One swipeable row: the colour key first, then the toggles; help stays pinned at the right */
+    /* One swipeable row: the height switch, the colour key, then the toggles; help stays pinned at the right */
     #dock { flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
     #dock::-webkit-scrollbar { display: none; }
     #controls { display: contents; }
+    #axis { order: -2; }
     #legend { order: -1; flex: none; flex-wrap: nowrap; gap: 6px; max-width: none; }
     .chip { min-height: 38px; padding: 0 12px; font-size: 0.86rem; white-space: nowrap; }
-    #controls button { width: 38px; height: 38px; }
+    #controls button, #controls #axis button { height: 38px; }
+    #controls button { width: 38px; }
     #controls button::after { display: none; }
     #controls #btn-help { position: sticky; right: 0; background: #0d1321; }
   }
@@ -337,7 +352,11 @@
 
 <div id="dock">
   <div id="controls">
-    <button id="btn-flip" data-tip="Flip time axis (oldest ⇄ newest)" aria-label="Flip time direction" aria-pressed="false">⇅</button>
+    <div id="axis" role="group" aria-label="What the height shows">
+      <button id="axis-year" type="button" data-tip="Height = year of appearance" aria-pressed="true">Year</button>
+      <button id="axis-influence" type="button" data-tip="Height = influence on later languages" aria-pressed="false">Influence</button>
+    </div>
+    <button id="btn-flip" data-tip="Turn the vertical axis upside down" aria-label="Turn the vertical axis upside down" aria-pressed="false">⇅</button>
     <button id="btn-rotate" data-tip="Auto-rotation on / off" aria-label="Toggle auto-rotation" aria-pressed="true">⟳</button>
     <button id="btn-drift" data-tip="Time drift on / off" aria-label="Toggle time drift" aria-pressed="true">⇊</button>
     <button id="btn-focus" data-tip="Center view on click on / off" aria-label="Toggle centering on click" aria-pressed="true">◎</button>
@@ -384,13 +403,13 @@
       <li><span class="k">Click a node</span><span class="d">Show its details on the right: what influenced it and what it influenced. <em>Show lineage</em> there opens up to 3 generations</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
       <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
-      <li><span class="k">Controls (above legend)</span><span class="d">Flip time axis · auto-rotate · time drift · center-on-click</span></li>
+      <li><span class="k">Controls (above legend)</span><span class="d">Height by year or by influence · turn upside down · auto-rotate · time drift · center-on-click</span></li>
       <li><span class="k">Esc</span><span class="d">Back to the graph from the lineage, then clear the selection (the previous view comes back)</span></li>
       <li><span class="k">Tab to the graph, then ← → ↑ ↓</span><span class="d">Rotate &amp; tilt without a mouse (Shift + arrows to pan)</span></li>
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
     </ul>
-    <p id="help-foot">Height = year · color = paradigm (split when there are several) · lines = influence. When left idle, the view drifts down the timeline and lights up one influential language at a time.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+    <p id="help-foot">Height = year · color = paradigm (split when there are several) · size = influence · lines = who influenced whom. When left idle, the view drifts down the timeline and lights up one influential language at a time.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Influence reaches past the languages influenced directly: it also counts the ones they went on to influence. The <em>Influence</em> switch sorts the same spheres by it, most influential on top.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
   </div>
 </div>
 
@@ -480,7 +499,7 @@
   let undatedSeen = 0;
   const hash = (i, s) => { const v = Math.sin((i + 1) * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
   const M = new Float32Array(N * 3);      // model-space coordinates
-  const hOf = new Float32Array(N);        // height along the time axis: 0..1 (oldest..newest), or UNDATED_T
+  const hOf = new Float32Array(N);        // height by year: 0..1 (oldest..newest), or UNDATED_T
   const tOf = new Float32Array(N);        // the same clamped to 1, drives the appear animation
   for (let i = 0; i < N; i++) {
     const n = G.nodes[i];
@@ -492,9 +511,20 @@
     const ang = undated ? (undatedSeen++ / undatedCount) * TAU : t * TURNS * TAU + jitter;
     const rad = RAD * (0.9 + 0.14 * hash(i, 1)) + Math.sqrt(n.c || 1) * 2.4;
     M[i * 3] = Math.cos(ang) * rad;
-    M[i * 3 + 1] = dirY * (t - 0.5) * HH;
     M[i * 3 + 2] = Math.sin(ang) * rad;
   }
+
+  // ---- Height by influence: the same spheres, moved up or down only, so that each one can be followed ----
+  // `r` is 1 for a language that influenced nobody and grows to over 100, hence the log
+  // scale. Half of the languages are at 1: they get a ring of their own below the rest.
+  const RANKS = [3, 10, 30, 100];
+  const ranked = G.nodes.map((n) => n.r).filter((r) => r > 1).sort((a, b) => b - a);
+  const influenceT = (r) => (r > 1 ? 1 - Math.log(r) / Math.log(ranked[0]) : UNDATED_T);
+  const inflOf = Float32Array.from(G.nodes, (n) => influenceT(n.r));
+  let axis = 0, tAxis = 0;   // 0 = height shows the year, 1 = influence; `axis` eases towards `tAxis`
+  const heightAt = (i, a) => dirY * (hOf[i] + (inflOf[i] - hOf[i]) * a - 0.5) * HH;
+  function placeHeights() { for (let i = 0; i < N; i++) M[i * 3 + 1] = heightAt(i, axis); }
+  placeHeights();
 
   // ---- Canvas ----
   const cv = document.getElementById('cv');
@@ -572,7 +602,10 @@
   }
 
   const nodeScale = () => Math.max(0.55, Math.min(1.2, fitScale() / 0.32));
-  const radiusOf = (i) => (1.7 + Math.sqrt(G.nodes[i].c) * 1.05) * nodeScale();
+  const radiusOf = (i) => (1.8 + Math.sqrt(G.nodes[i].r) * 0.85) * nodeScale();
+  // Which names to show also counts plain connections: a recent hub such as Rust or Go has
+  // influenced few languages so far and stays small, but people look for its name.
+  const labelWeight = (i) => Math.max(radiusOf(i), (1.7 + Math.sqrt(G.nodes[i].c) * 1.05) * nodeScale());
   const zoomR = () => (zoom <= 1 ? zoom : Math.min(1 + (zoom - 1) * 0.7, 3.2));
   const visible = (i) => bucketsOf(i).some((g) => activeBuckets.has(g));
 
@@ -635,20 +668,28 @@
   function draw() {
     ctx.clearRect(0, 0, W, Ht);
 
-    // year grid (horizontal lines + labels on the left)
+    // height grid (horizontal lines + labels on the left)
     ctx.font = `500 13px ${LABEL_FONT}`;
     ctx.letterSpacing = '0.5px';
     ctx.textAlign = 'left';
-    const gridLine = (t, label, lineX) => {
+    const gridLine = (t, label, lineX, alpha) => {
       const [sy] = projY(dirY * (t - 0.5) * HH);
       if (sy < topClear + 14 || sy > Ht - 20) return;
-      ctx.fillStyle = 'rgba(205, 216, 235, 0.8)';
+      ctx.fillStyle = `rgba(205, 216, 235, ${0.8 * alpha})`;
       ctx.fillText(label, 12, sy + 4);
-      ctx.strokeStyle = 'rgba(200, 212, 235, 0.10)';
+      ctx.strokeStyle = `rgba(200, 212, 235, ${0.10 * alpha})`;
       ctx.beginPath(); ctx.moveTo(lineX, sy); ctx.lineTo(W - 12, sy); ctx.stroke();
     };
-    for (let yr = Math.ceil(yMin / 10) * 10; yr <= yMax; yr += 10) gridLine((yr - yMin) / ((yMax - yMin) || 1), yr, 54);
-    if (undatedCount) gridLine(UNDATED_T, 'No year', 96);
+    // While the spheres move, the old scale fades out before the new one fades in
+    const byYear = Math.max(0, 1 - axis * 2), byInfluence = Math.max(0, axis * 2 - 1);
+    if (byYear) {
+      for (let yr = Math.ceil(yMin / 10) * 10; yr <= yMax; yr += 10) gridLine((yr - yMin) / ((yMax - yMin) || 1), yr, 54, byYear);
+      if (undatedCount) gridLine(UNDATED_T, 'No year', 96, byYear);
+    }
+    if (byInfluence) {
+      for (const k of RANKS) if (k <= ranked.length) gridLine(influenceT(ranked[k - 1]), `Top ${k}`, 74, byInfluence);
+      gridLine(UNDATED_T, 'Influenced none', 128, byInfluence);
+    }
     ctx.letterSpacing = '0px';
 
     const selActive = sel !== -1;
@@ -746,10 +787,10 @@
     for (const i of order) {
       if (!visible(i) || appearOf(i) < 1) continue;
       const persp = S[i * 3 + 2];
-      const r = radiusOf(i) * persp * zoomR();
-      const show = i === hover || (spotOn && i === spot) || (selActive ? (i === sel || (dirSet.has(i) && r >= 2.4)) : r >= 6);
+      const r = radiusOf(i) * persp * zoomR(), weight = labelWeight(i) * persp * zoomR();
+      const show = i === hover || (spotOn && i === spot) || (selActive ? (i === sel || (dirSet.has(i) && weight >= 2.4)) : weight >= 6);
       if (!show) continue;
-      cands.push([i === sel ? 1e9 : i === hover ? 1e8 : spotOn && i === spot ? 1e7 : r, i, r, persp]);
+      cands.push([i === sel ? 1e9 : i === hover ? 1e8 : spotOn && i === spot ? 1e7 : weight, i, r, persp]);
     }
     cands.sort((a, b) => b[0] - a[0]);
     const placed = [];
@@ -799,11 +840,12 @@
     zoom = ease(zoom, tZoom, 0.18, dt, 1e-4);
     panX = ease(panX, tPanX, 0.12, dt, 0.05);
     panY = ease(panY, tPanY, 0.12, dt, 0.05);
+    if (axis !== tAxis) { axis = REDUCED ? tAxis : ease(axis, tAxis, 0.07, dt, 1e-3); placeHeights(); }
     project();
     updateSpot();
     draw();
     const idleMotion = (spinOn || driftOn) && sel === -1 && hover === -1;
-    const settled = yaw === tYaw && pitch === tPitch && zoom === tZoom && panX === tPanX && panY === tPanY;
+    const settled = yaw === tYaw && pitch === tPitch && zoom === tZoom && panX === tPanX && panY === tPanY && axis === tAxis;
     if (idleMotion || !settled || now - t0 < APPEAR_MS) raf = requestAnimationFrame(frame);
   }
   if (document.fonts && document.fonts.load) document.fonts.load(`600 13px ${LABEL_FONT}`).then(wake, wake);
@@ -990,7 +1032,7 @@
     // and zoom). Measuring with the current camera, or on the helix axis instead of
     // at the node, lands off-centre: the zoom scales the offset, and turning the
     // node to the near side moves it vertically whenever the view is tilted.
-    tPanY = goalY - settledY(mx, M[i * 3 + 1], mz);
+    tPanY = goalY - settledY(mx, heightAt(i, tAxis), mz);
     clampPan();
   }
   // Screen y of a model point once the camera reaches its targets, before any pan
@@ -1283,11 +1325,19 @@
   });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !helpOverlay.hidden) { e.stopImmediatePropagation(); closeHelp(); } }, true);
 
-  // ---- Time-axis flip (oldest up ⇄ newest up) ----
+  // ---- What the height shows (year ⇄ influence) ----
+  const axisButtons = [document.getElementById('axis-year'), document.getElementById('axis-influence')];
+  axisButtons.forEach((button, value) => button.addEventListener('click', () => {
+    tAxis = value;
+    axisButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === value)));
+    if (focusOn && sel !== -1) focusNode(sel);
+  }));
+
+  // ---- Vertical flip (oldest or most influential on top ⇄ at the bottom) ----
   const btnFlip = document.getElementById('btn-flip');
   btnFlip.addEventListener('click', () => {
     dirY = -dirY;
-    for (let i = 0; i < N; i++) M[i * 3 + 1] = dirY * (hOf[i] - 0.5) * HH;
+    placeHeights();
     btnFlip.classList.toggle('flipped', dirY < 0);
     btnFlip.setAttribute('aria-pressed', String(dirY < 0));
     if (focusOn && sel !== -1) focusNode(sel);
