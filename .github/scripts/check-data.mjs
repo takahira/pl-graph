@@ -35,6 +35,14 @@ const validParadigms = (n) => n.p === undefined
   || (Array.isArray(n.p) && n.p.length > 1 && n.p[0] === n.g && n.p.every((g) => G.buckets[g] !== undefined));
 if (!G.nodes.every(validParadigms)) fail('invalid paradigm list: ' + G.nodes.filter((n) => !validParadigms(n)).map((n) => n.t).join(', '));
 
+// `y` is the second way to color: an index into `typings`, absent where no source states it.
+const MIN_TYPED_COUNT = 350;
+if (!Array.isArray(G.typings) || G.typings.length !== 4) fail('typings is not the list of four');
+const badTyping = G.nodes.filter((n) => n.y !== undefined && G.typings[n.y] === undefined);
+if (badTyping.length) fail('typing index out of range: ' + badTyping.map((n) => n.t).join(', '));
+const typedCount = G.nodes.filter((n) => n.y !== undefined).length;
+if (typedCount < MIN_TYPED_COUNT) fail('only ' + typedCount + ' languages have a typing, expected >= ' + MIN_TYPED_COUNT);
+
 // `r` drives the size and the influence axis: exactly 1 for a language that influenced
 // nobody (the viewer puts those on a ring of their own), more than 1 for every other.
 const influential = new Set(G.edges.map(([s]) => s));
@@ -81,8 +89,12 @@ const EXPECTED = [
   ['Fortran', { a: 1957 }],
   ['Lisp (programming language)', { a: 1960 }],
   ['C (programming language)', { a: 1972 }],
-  ['Python (programming language)', { a: 1991 }],
-  ['Rust (programming language)', { a: 2012 }],
+  // Optional annotations do not make Python static; TypeScript's optional static types count as both.
+  ['Python (programming language)', { a: 1991, y: 1 }],
+  ['TypeScript', { y: 2 }],
+  ['Rust (programming language)', { a: 2012, y: 0 }],
+  // The infobox says only "multi-paradigm"; the article's categories name them.
+  ['Perl', { p: [0, 2] }],
 ];
 const byArticle = new Map(G.nodes.map((n) => [n.w, n]));
 for (const [article, want] of EXPECTED) {

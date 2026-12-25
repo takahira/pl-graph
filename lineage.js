@@ -188,6 +188,7 @@
 
     return {
       show(i) { center = i; expanded = { [UP]: 0, [DOWN]: 0 }; render(); scrollToCenter(); },
+      refresh() { if (center !== -1) render(); },   // same place, new colors
       hide() { center = -1; board.replaceChildren(); },
       setDepth(d) { depth = d; if (center !== -1) { render(); scrollToCenter(); } },
     };

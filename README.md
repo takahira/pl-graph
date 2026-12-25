@@ -3,6 +3,7 @@
 An interactive 3D visualization of how programming languages influenced one another,
 built from Wikipedia's *influenced / influenced by* data. Languages spiral up a **time helix**
 (height = year of appearance), colored by paradigm (split into wedges when there are several) and sized by influence.
+A second set of colors shows how each language is typed: static, dynamic, both or gradual, or untyped.
 One switch turns the height from year to influence: the same spheres slide up or down, and the ancestors
 everyone builds on (ALGOL 60, ALGOL 58, Lisp) rise to the top.
 Click a language to see what influenced it and what it influenced in a card beside the helix;
@@ -35,10 +36,11 @@ language puts a `#lang=` link in the URL bar.
 - *Show lineage* in the card — choose 1–3 generations, point at a language to trace its route,
   click to move to it (Esc or *Back to graph* returns to the helix and the card)
 - *Year* / *Influence* (above the legend) — what the height shows
+- *Paradigm* / *Typing* (in front of the legend chips) — what the color shows
 - *Settings* — upside down · rotate · scroll through time · center on click
 - *How to use* — this list, in the page
 - Search (top right) — jump to a language (arrow keys + Enter work too)
-- Legend chips — show the languages that include a paradigm
+- Legend chips — show the languages of one color
 
 ## Data notes
 
@@ -50,8 +52,13 @@ language puts a `#lang=` link in the URL bar.
 - Languages whose Wikipedia article has no language infobox (e.g. Bash) are not included.
 - Influence edges are Wikipedia's self-reported data, rendered as-is (a few edges point
   backwards in time).
-- Paradigms are grouped from the infobox by keyword, keeping every one that matches; languages with an unknown year sit
-  on a separate "No year" ring past the newest one.
+- Paradigms are grouped from the infobox by keyword, keeping every one that matches. Typing is read from
+  the infobox the same way.
+- Where the infobox states neither, they come from the article's text or categories, a comparison table,
+  another language edition of Wikipedia, or Wikidata. A language that its article calls a dialect, subset or
+  implementation of another one takes the values of that one. Where no source says anything, the language is
+  gray: nothing is guessed.
+- Languages with an unknown year sit on a separate "No year" ring past the newest one.
 
 ## Credits
 
@@ -61,7 +68,7 @@ language puts a `#lang=` link in the URL bar.
   This project is an **independent, clean-room implementation**: a different spatial form
   (a time helix computed at load), with its own projection, rendering, hit-testing, and
   interaction code. Marble's data is **not** used.
-- Language data (`data.js`) adapted from the **English Wikipedia** and licensed
+- Language data (`data.js`) adapted from **Wikipedia**, almost all of it the English edition, and licensed
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT — see
   [LICENSE-DATA.md](LICENSE-DATA.md).
 - Fonts **Orbitron** and **Space Grotesk** (SIL Open Font License — full license texts in

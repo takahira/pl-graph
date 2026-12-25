@@ -74,6 +74,7 @@
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
     filter: drop-shadow(0 0 14px rgba(84, 216, 255, 0.35));
+    max-width: calc(100% - 246px);   /* clear of the search box */
   }
 
   #intro {
@@ -229,6 +230,15 @@
     position: relative; z-index: 1; color: #eaf7ff; border-color: rgba(84, 216, 255, 0.75); background: #14354a;
   }
 
+  #look { display: flex; flex: none; flex-basis: 100%; }
+  #look span, #look button { height: 34px; padding: 0 12px; display: flex; align-items: center; font: inherit; font-size: 0.86rem; color: var(--text-dim); background: rgba(13, 19, 33, 0.97); border: 1.5px solid rgba(125, 145, 190, 0.45); }
+  #look span { border-right: 0; border-radius: 9px 0 0 9px; }
+  #look button { margin-left: -1.5px; font-weight: 600; cursor: pointer; }
+  #look button:last-child { border-radius: 0 9px 9px 0; }
+  #look button:hover { color: #eaf7ff; }
+  #look button:focus-visible { outline: 2px solid rgba(84, 216, 255, 0.85); outline-offset: 3px; z-index: 2; }
+  #look button[aria-pressed="true"] { position: relative; z-index: 1; color: #eaf7ff; border-color: rgba(84, 216, 255, 0.75); background: #14354a; }
+
   /* Help modal */
   #help-overlay {
     position: fixed; inset: 0; z-index: 20;
@@ -265,6 +275,9 @@
     * { transition: none !important; }
   }
 
+  @media (max-width: 1080px) {   /* the title still fits one line beside the search box */
+    header h1 { font-size: clamp(0.95rem, 2.15vw, 1.5rem); letter-spacing: 0.05em; }
+  }
   @media (max-width: 900px) {   /* without the name, the buttons stay clear of the card, and fit one row on a phone */
     #axis span { display: none; }
     #controls #axis #axis-year { border-radius: 9px 0 0 9px; }
@@ -272,7 +285,11 @@
 
   @media (max-width: 640px) {
     header { padding: 14px 165px 30px 14px; }   /* keep space for the search box on the right */
-    header h1 { font-size: 0.74rem; letter-spacing: 0.05em; line-height: 1.35; }
+    header h1 { font-size: 0.74rem; letter-spacing: 0.05em; line-height: 1.35; max-width: none; }
+    #look { flex-basis: auto; }
+    #look span { display: none; }
+    #look button { height: 38px; white-space: nowrap; }
+    #look span + button { margin-left: 0; border-radius: 9px 0 0 9px; }
     #intro { margin-right: -151px; font-size: 0.82rem; }   /* below the search box, so it can use the full width */
     #intro-spot { font-size: 0.92rem; }
     #search-wrap { top: 12px; right: 12px; width: 145px; }
@@ -288,7 +305,13 @@
     #axis { margin-right: 0; }
     #controls button { padding: 0 12px; }
   }
+  @media (max-width: 340px) { #search-wrap { width: 136px; } }   /* clear of "Back to graph" */
   @media (max-height: 520px) {
+    /* a phone on its side: the color key becomes one swipeable row here too */
+    #look { flex-basis: auto; }
+    #legend { flex-wrap: nowrap; padding: 3px; margin: 0 -3px -3px; overflow-x: auto; scrollbar-width: none; }
+    #legend::-webkit-scrollbar { display: none; }
+    .chip, #look button { flex: none; white-space: nowrap; }
     #settings:not([hidden]) ~ #legend { display: none; }   /* a phone on its side has no room for both */
   }
 
@@ -380,7 +403,13 @@
       <span><b id="btn-focus-name">Center on click</b><small id="btn-focus-what">Bring the sphere you click to the middle</small></span><i></i>
     </button>
   </div>
-  <div id="legend" role="group" aria-label="Paradigm legend"></div>
+  <div id="legend" role="group" aria-label="Color key">
+    <div id="look" role="group" aria-label="What the color shows">
+      <span aria-hidden="true">Color</span>
+      <button id="look-first" type="button" aria-pressed="true">Paradigm</button>
+      <button id="look-second" type="button" aria-pressed="false">Typing</button>
+    </div>
+  </div>
 </div>
 
 <section id="lineage" aria-labelledby="lineage-title" hidden>
@@ -420,7 +449,8 @@
       <li><span class="k">Mouse wheel / pinch</span><span class="d">Zoom</span></li>
       <li><span class="k">Click a node</span><span class="d">Show its details on the right: what influenced it and what it influenced. <em>Show lineage</em> there opens up to 3 generations</span></li>
       <li><span class="k">Search (top right)</span><span class="d">Jump to a language</span></li>
-      <li><span class="k">Legend chips (bottom)</span><span class="d">Show languages that include a paradigm (⌘/Shift to toggle individually)</span></li>
+      <li><span class="k">Paradigm / Typing</span><span class="d">What the color shows</span></li>
+      <li><span class="k">Legend chips (bottom)</span><span class="d">Show the languages of one color (⌘/Shift to toggle individually)</span></li>
       <li><span class="k">Year / Influence</span><span class="d">What the height shows</span></li>
       <li><span class="k">Settings</span><span class="d">Upside down · rotate · scroll through time · center on click</span></li>
       <li><span class="k">Esc</span><span class="d">Back to the graph from the lineage, then clear the selection (the previous view comes back)</span></li>
@@ -428,7 +458,7 @@
       <li><span class="k">+ / − / Home</span><span class="d">Zoom in · zoom out · reset the view</span></li>
       <li><span class="k">&ldquo;All languages&rdquo; (bottom)</span><span class="d">Every language as a keyboard-reachable list, oldest first</span></li>
     </ul>
-    <p id="help-foot">Height = year · color = paradigm (split when there are several) · size = influence · lines = who influenced whom. When left idle, the view drifts down the timeline and lights up one influential language at a time.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Influence reaches past the languages influenced directly: it also counts the ones they went on to influence. The <em>Influence</em> switch sorts the same spheres by it, most influential on top.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+    <p id="help-foot">Height = year · color = paradigm (split when there are several) or typing · size = influence · lines = who influenced whom. When left idle, the view drifts down the timeline and lights up one influential language at a time.<br>Languages with no year in the data sit on their own &ldquo;No year&rdquo; ring.<br>Influence reaches past the languages influenced directly: it also counts the ones they went on to influence. The <em>Influence</em> switch sorts the same spheres by it, most influential on top.<br>Data: adapted from the <a href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">English Wikipedia</a> (extracted, normalized and classified), licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
   </div>
 </div>
 
@@ -458,19 +488,23 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const TAU = 2 * Math.PI;
 
-  // ---- Paradigm colors ----
-  const COLORS = ['#ff7d5e', '#5ec8ff', '#ffc94d', '#b98cff', '#4dffc3', '#ff5ea8', '#9ad06a'];
+  // ---- Colors ----
+  // Two ways to color the same spheres, switchable on the spot
+  const LOOKS = {
+    first: { names: G.buckets, none: 'Unknown', of: G.nodes.map((n) => n.p ?? [n.g]), colors: ['#ff7d5e', '#5ec8ff', '#ffc94d', '#b98cff', '#4dffc3', '#ff5ea8', '#9ad06a'] },
+    second: { names: G.typings, none: 'Not stated', of: G.nodes.map((n) => [n.y ?? -1]), colors: ['#1a79ff', '#fc8a3a', '#ecc3e4', '#74f62e'] },
+  };
+  const LOOK_KEY = 'pl-graph-look';
+  let look = 'first';
+  try { if (localStorage.getItem(LOOK_KEY) === 'typing') look = 'second'; } catch {}   // private windows may refuse; the switch still works
+  const bucketsOf = (i) => LOOKS[look].of[i];
+  const bucketName = (g) => (g >= 0 ? LOOKS[look].names[g] : LOOKS[look].none);
+  const usedBuckets = () => [...LOOKS[look].names.keys(), -1].filter((g) => LOOKS[look].of.some((list) => list.includes(g)));   // an empty one would isolate into a blank screen
+  let allBuckets = usedBuckets();
   const GRAY = '#8a93a6';
-  const colorOf = (g) => (g >= 0 ? COLORS[g] : GRAY);
-  const bucketCount = new Map();
-  // `p` lists every paradigm of a language that has several; otherwise `g` is the only one
-  const bucketsOf = (i) => G.nodes[i].p || [G.nodes[i].g];
-  for (let i = 0; i < N; i++) for (const g of bucketsOf(i)) bucketCount.set(g, (bucketCount.get(g) || 0) + 1);
-  const chipDefs = G.buckets.map((name, g) => [g, name]).concat([[-1, 'Unknown']])
-    .filter(([g]) => (bucketCount.get(g) || 0) > 0);   // an empty bucket would isolate into a blank screen
-  const allBuckets = chipDefs.map(([g]) => g);
+  const colorOf = (g) => (g >= 0 ? LOOKS[look].colors[g] : GRAY);
 
-  // ---- Glow sphere sprites (pre-rendered per paradigm combination) ----
+  // ---- Glow sphere sprites (pre-rendered per color combination) ----
   const SPRITES = new Map();
   function sprite(buckets) {
     const key = buckets.join();
@@ -952,7 +986,7 @@
     const paras = bucketsOf(i).map((g) => {
       const dot = document.createElement('i'); dot.style.background = colorOf(g);
       const para = document.createElement('span');
-      para.append(dot, g >= 0 ? G.buckets[g] : 'Unknown paradigm');
+      para.append(dot, g >= 0 ? bucketName(g) : look === 'first' ? 'Unknown paradigm' : 'Typing not stated');
       return para;
     });
     const yr = document.createElement('span'); yr.textContent = n.a != null ? `${n.a}` : 'Year unknown';
@@ -1014,6 +1048,12 @@
   }
   setDepth(matchMedia('(max-width: 640px)').matches ? 1 : 2);
 
+  function headLineage() {
+    lineageTitle.textContent = G.nodes[sel].t;
+    const wiki = document.createElement('a');
+    wiki.href = wikiUrl(sel); wiki.target = '_blank'; wiki.rel = 'noopener noreferrer'; wiki.textContent = 'Wikipedia';
+    lineageMeta.replaceChildren(...describe(sel), wiki);
+  }
   function showSelection() {
     const flat = sel !== -1 && lineageOpen, wasFlat = !lineageEl.hidden;
     lineageEl.hidden = !flat;
@@ -1025,10 +1065,7 @@
     if (sel !== -1) dismissHint();
     if (flat) {
       tooltip.style.display = 'none';
-      lineageTitle.textContent = G.nodes[sel].t;
-      const wiki = document.createElement('a');
-      wiki.href = wikiUrl(sel); wiki.target = '_blank'; wiki.rel = 'noopener noreferrer'; wiki.textContent = 'Wikipedia';
-      lineageMeta.replaceChildren(...describe(sel), wiki);
+      headLineage();
       lineage.show(sel);
       lineageTitle.focus({ preventScroll: true });
     } else if (wasFlat) {
@@ -1053,7 +1090,7 @@
 
   function select(i) {
     if (sel === -1 && focusOn) savedCam = { yaw, pitch, zoom, panX, panY, driftY };
-    if (!visible(i)) { activeBuckets.add(G.nodes[i].g); syncChips(); }   // a filtered-out node must become visible when selected
+    if (!visible(i)) { activeBuckets.add(bucketsOf(i)[0]); syncChips(); }   // a filtered-out node must become visible when selected
     sel = i;
     wake();
     if (matchMedia('(max-width: 640px)').matches) setSettingsOpen(false);   // the details open where the settings are
@@ -1307,25 +1344,31 @@
   const legend = document.getElementById('legend');
   const chips = new Map();
   const syncChips = () => { for (const [g, chip] of chips) chip.setAttribute('aria-pressed', String(activeBuckets.has(g))); };
-  for (const [g, name] of chipDefs) {
-    const chip = document.createElement('button');
-    chip.className = 'chip'; chip.setAttribute('aria-pressed', 'true');
-    chip.title = 'Click to isolate / Shift·⌘-click to toggle individually';
-    const dot = document.createElement('i'); dot.style.background = colorOf(g);
-    chip.appendChild(dot); chip.appendChild(document.createTextNode(name));
-    chip.addEventListener('click', (e) => {
-      if (e.shiftKey || e.metaKey || e.ctrlKey) {
-        if (activeBuckets.has(g)) { if (activeBuckets.size > 1) activeBuckets.delete(g); } else activeBuckets.add(g);
-      } else {
-        const soloed = activeBuckets.size === 1 && activeBuckets.has(g);
-        activeBuckets.clear();
-        if (soloed) for (const b of allBuckets) activeBuckets.add(b); else activeBuckets.add(g);
-      }
-      if (sel !== -1 && !visible(sel)) deselect();   // no card for a node that is no longer drawn
-      syncChips();
-    });
-    chips.set(g, chip); legend.appendChild(chip);
+  function buildChips() {
+    for (const chip of chips.values()) chip.remove();
+    chips.clear();
+    for (const g of allBuckets) {
+      const chip = document.createElement('button');
+      chip.className = 'chip'; chip.setAttribute('aria-pressed', 'true');
+      chip.title = 'Click to isolate / Shift·⌘-click to toggle individually';
+      const dot = document.createElement('i'); dot.style.background = colorOf(g);
+      chip.appendChild(dot); chip.appendChild(document.createTextNode(bucketName(g)));
+      chip.addEventListener('click', (e) => {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          if (activeBuckets.has(g)) { if (activeBuckets.size > 1) activeBuckets.delete(g); } else activeBuckets.add(g);
+        } else {
+          const soloed = activeBuckets.size === 1 && activeBuckets.has(g);
+          activeBuckets.clear();
+          if (soloed) for (const b of allBuckets) activeBuckets.add(b); else activeBuckets.add(g);
+        }
+        if (sel !== -1 && !visible(sel)) deselect();   // no card for a node that is no longer drawn
+        syncChips();
+      });
+      chips.set(g, chip); legend.appendChild(chip);
+    }
+    syncChips();
   }
+  buildChips();
 
   // ---- Search ----
   const search = document.getElementById('search');
@@ -1431,6 +1474,20 @@
     setSettingsOpen(false);
     btnSettings.focus();
   }, true);
+
+  // ---- Color switch ----
+  const lookButtons = { first: document.getElementById('look-first'), second: document.getElementById('look-second') };
+  const pressLook = () => { for (const [value, button] of Object.entries(lookButtons)) button.setAttribute('aria-pressed', String(value === look)); };
+  function setLook(next) {
+    look = next; pressLook();
+    try { localStorage.setItem(LOOK_KEY, look === 'first' ? 'paradigm' : 'typing'); } catch {}
+    allBuckets = usedBuckets(); activeBuckets.clear(); for (const g of allBuckets) activeBuckets.add(g);
+    SPRITES.clear(); buildChips();
+    if (sel !== -1) { fillCard(sel); if (lineageOpen) { headLineage(); lineage.refresh(); } }
+    wake();
+  }
+  for (const [value, button] of Object.entries(lookButtons)) button.addEventListener('click', () => { if (value !== look) setLook(value); });
+  pressLook();
 
   // ---- URL hash restore ----
   // On load, and again whenever the hash changes in the same tab (a share link pasted into
