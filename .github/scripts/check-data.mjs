@@ -55,8 +55,9 @@ if (midSentence.length) fail('infobox label residue in d: ' + midSentence.map((n
 // `a` is the year of first appearance. `null` means unknown, which the viewer
 // places on a separate "No year" ring -- deliberately preferred over a wrong year.
 const EXPECTED = [
-  // Regression pins: these carried a stable-release year.
-  ['JADE (programming language)', { a: null }],
+  // Regression pins: these carried a stable-release year. JADE's article has since
+  // gained a first-release date.
+  ['JADE (programming language)', { a: 1996 }],
   ['OpenCL', { a: null }],
   ['Visual Prolog', { a: null }],
   ['XSB', { a: null }],
@@ -67,7 +68,8 @@ const EXPECTED = [
   ['Script.NET', { a: null }],
   // The language, not the engine it ships in.
   ['Godot (game engine)', { t: 'GDScript' }],
-  ['COBOL', { a: 1960, d: null }],
+  // Every name was lost while text inside {{nowrap|...}} was dropped.
+  ['COBOL', { a: 1960, d: 'Howard Bromberg, Norman Discount, Vernon Reeves, Jean E. Sammet, William Selden, Gertrude Tierney, with indirect influence from Grace Hopper' }],
   // Anchors: if the year pipeline breaks wholesale, these move too. Rust is
   // 2012 (the 0.1 release), not 2015 (1.0) -- the very distinction being pinned.
   ['Fortran', { a: 1957 }],
